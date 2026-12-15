@@ -23,6 +23,7 @@ THEMES = ("default", "dark", "forest", "neutral", "base")
 # One font stack, installed in the image, so output does not depend on the host.
 FONT = '"Liberation Sans", Arial, sans-serif'
 MERMAID_EXT = {".mmd", ".mermaid"}
+MARKDOWN_EXT = {".md", ".markdown"}
 HTML_EXT = {".html", ".htm"}
 SVG_EXT = {".svg"}
 
@@ -82,7 +83,28 @@ def kind_of(path):
         return "html"
     if s in SVG_EXT:
         return "svg"
+    if s in MARKDOWN_EXT:
+        return "markdown"
     return None
+
+
+def mermaid_blocks(text):
+    """(first line number, source) of each ```mermaid or ~~~mermaid fence."""
+    blocks, cur, fence, start = [], None, None, 0
+    for n, line in enumerate(text.splitlines(), 1):
+        m = re.match(r" {0,3}(`{3,}|~{3,})\s*(\S*)", line)
+        if cur is None:
+            if m and m.group(2).lower() == "mermaid":
+                fence, cur, start = m.group(1), [], n + 1
+        elif m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) \
+                and not line.strip().strip(fence[0]):
+            blocks.append((start, "\n".join(cur)))
+            cur = None
+        else:
+            cur.append(line)
+    if cur is not None:
+        raise Usage(f"unclosed mermaid fence at line {start - 1}")
+    return blocks
 
 
 def collect(inputs):
@@ -91,23 +113,18 @@ def collect(inputs):
         if item.is_dir():
             found = sorted(p for p in item.iterdir() if p.is_file() and kind_of(p))
             if not found:
-                raise Usage(f"no .mmd, .html or .svg files in {item}")
+                raise Usage(f"no .mmd, .md, .html or .svg files in {item}")
             files += found
         elif item.is_file():
             if not kind_of(item):
-                raise Usage(f"unsupported file type: {item} (use .mmd, .mermaid, .html or .svg)")
+                raise Usage(f"unsupported file type: {item} (use .mmd, .mermaid, .md, .html or .svg)")
             files.append(item)
         else:
             raise Usage(f"not found: {item}")
-    seen = {}
-    for f in files:
-        if f.stem in seen:
-            raise Usage(f"two inputs would write the same output name: {seen[f.stem]} and {f}")
-        seen[f.stem] = f
     return files
 
 
-def destinations(src, kind, args, single):
+def destinations(src, name, kind, args, single):
     """Map each wanted format to an output path."""
     fmts = [f for f in args.formats if not (kind == "html" and f == "svg")]
     out = args.output
@@ -123,7 +140,7 @@ def destinations(src, kind, args, single):
     for f in fmts:
         base = out if out is not None else src.parent
         base.mkdir(parents=True, exist_ok=True)
-        dest = base / f"{src.stem}.{f}"
+        dest = base / f"{name}.{f}"
         if dest.resolve() == src.resolve():
             raise Usage(f"output would overwrite the input: {src}; use -o")
         paths[f] = dest
@@ -201,6 +218,22 @@ def first_line(msg):
     return lines[0].replace("Error: ", "", 1) if lines else "unknown error"
 
 
+def warn_font(cfg):
+    """Warn when the first font in the Mermaid fontFamily is not installed."""
+    import subprocess
+    first = str(cfg.get("fontFamily", FONT)).split(",")[0].strip().strip("\"'")
+    try:
+        have = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True,
+                              timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return
+    names = {n.strip().lower() for line in have.splitlines() for n in line.split(",")}
+    generic = {"sans-serif", "serif", "monospace", "system-ui", "arial", "helvetica"}
+    if first.lower() not in names and first.lower() not in generic:
+        err(f"warning: font '{first}' is not installed in the image; a fallback is used, "
+            "so the output differs from a machine that has it")
+
+
 def mermaid_page(ctx):
     page = ctx.new_page()
     page.set_content("<!doctype html><html><body></body></html>")
@@ -250,7 +283,10 @@ def png_from_file(ctx, src, dest, bg, selector):
     """HTML or SVG file, opened with JavaScript off."""
     page = ctx.new_page()
     page.goto(src.resolve().as_uri())
-    style = f"html,body{{background:{bg}}}" if bg else None
+    style = f"html,body{{background:{bg}}}" if bg else ""
+    if kind_of(src) == "html" and selector == "body":
+        style += "body{display:inline-block}"  # crop to the content, not the viewport width
+    style = style or None
     target = page.locator("svg").first if kind_of(src) == "svg" else page.locator(selector).first
     target.screenshot(path=str(dest), omit_background=bg is None, type="png", style=style)
     page.close()
@@ -268,18 +304,43 @@ def check_svg(src):
         raise RuntimeError(f"root element is <{root.tag}>, not <svg>")
 
 
+def expand(files, args):
+    """One job per diagram: a Markdown file gives one per mermaid fence, named stem-1, stem-2."""
+    jobs = []
+    for f in files:
+        k = kind_of(f)
+        if k != "markdown":
+            jobs.append(dict(src=f, kind=k, name=f.stem, text=None, label=str(f), dir=f.parent))
+            continue
+        blocks = mermaid_blocks(f.read_text(encoding="utf-8"))
+        if not blocks:
+            print(f"{f}: no mermaid blocks", file=sys.stderr)
+        for i, (line, text) in enumerate(blocks, 1):
+            jobs.append(dict(src=f, kind="mermaid", name=f"{f.stem}-{i}", text=text,
+                             label=f"{f}:{line}", dir=f.parent))
+    if not jobs:
+        raise Usage("nothing to render")
+    return jobs
+
+
 def main(argv=None):
     try:
         args = parse_args(argv)
         files = collect(args.inputs)
         bg = background_css(args.background)
         cfg = mermaid_config(args)
-        if not MERMAID_JS.is_file() and any(kind_of(f) == "mermaid" for f in files):
+        if not MERMAID_JS.is_file() and any(j["kind"] == "mermaid" for j in jobs):
             raise Usage(f"Mermaid bundle missing: {MERMAID_JS}")
-        plan = []
-        for f in files:
-            k = kind_of(f)
-            plan.append((f, k, {} if args.check else destinations(f, k, args, len(files) == 1)))
+        jobs = expand(files, args)
+        plan, seen = [], {}
+        for j in jobs:
+            key = (args.output or j["dir"], j["name"])
+            if key in seen and not args.check:
+                raise Usage(f"two inputs would write the same output name: {seen[key]} and {j['label']}")
+            seen[key] = j["label"]
+            plan.append(j)
+        for j in plan:
+            j["dests"] = {} if args.check else destinations(j["src"], j["name"], j["kind"], args, len(plan) == 1)
     except Usage as e:
         err(str(e))
         return 2
@@ -304,24 +365,27 @@ def main(argv=None):
         # JavaScript is ON only here, for the page that runs the bundled Mermaid
         # and is given nothing but the diagram text. HTML and SVG inputs are
         # opened in a separate context with JavaScript OFF, as in md2pdf.
+        if any(j["kind"] == "mermaid" for j in plan):
+            warn_font(cfg)
         mroot = [None]  # Mermaid never needs a file: URL
         mctx = make_ctx(1, True, mroot)
         hroot = [None]
         hctx = make_ctx(args.scale, False, hroot)
         mpage = None
-        for src, kind, dests in plan:
+        for job in plan:
+            src, kind, dests, label = job["src"], job["kind"], job["dests"], job["label"]
             hroot[0] = src.resolve().parent
             try:
                 if kind == "mermaid":
                     if mpage is None:
                         mpage = mermaid_page(mctx)
-                    text = src.read_text(encoding="utf-8")
+                    text = job["text"] if job["text"] is not None else src.read_text(encoding="utf-8")
                     if not text.strip():
                         raise RuntimeError("empty file")
                     try:
                         if args.check:
                             mpage.evaluate(PARSE_JS, [text, cfg])
-                            print(f"ok {src}")
+                            print(f"ok {label}")
                             continue
                         svg = mpage.evaluate(RENDER_JS, [text, cfg])
                     except Exception as e:
@@ -340,7 +404,7 @@ def main(argv=None):
                             page = hctx.new_page()
                             page.goto(src.resolve().as_uri())
                             page.close()
-                        print(f"ok {src}")
+                        print(f"ok {label}")
                         continue
                     if kind == "svg" and "svg" in dests:
                         text = src.read_text(encoding="utf-8")
@@ -350,14 +414,14 @@ def main(argv=None):
                     if kind == "html" and "svg" in args.formats and "png" not in args.formats:
                         raise RuntimeError("HTML cannot be written as SVG; use --format png")
                 shown = ", ".join(str(p) for p in dests.values())
-                print(f"{src} -> {shown}")
+                print(f"{label} -> {shown}")
             except RuntimeError as e:
-                print(f"FAIL {src}: {e}", file=sys.stderr)
+                print(f"FAIL {label}: {e}", file=sys.stderr)
                 for p in dests.values():
                     p.unlink(missing_ok=True)
                 failed += 1
             except Exception as e:  # browser or file problems
-                print(f"FAIL {src}: {first_line(e)}", file=sys.stderr)
+                print(f"FAIL {label}: {first_line(e)}", file=sys.stderr)
                 for p in dests.values():
                     p.unlink(missing_ok=True)
                 failed += 1

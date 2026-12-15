@@ -27,6 +27,15 @@ done
 [ -s "$out/a/box.png" ] || fail "box.png missing"
 [ ! -e "$out/a/box.svg" ] || fail "HTML must not produce SVG"
 
+# Markdown: each mermaid fence becomes its own numbered diagram; other fences are ignored.
+run doc.md -o /out/md
+for f in doc-1.svg doc-1.png doc-2.svg; do [ -s "$out/md/$f" ] || fail "$f missing from doc.md"; done
+[ ! -e "$out/md/doc-3.svg" ] || fail "a non-mermaid fence was rendered"
+
+# HTML is cropped to its content, not the 1200 px viewport (PNG width is bytes 17-20).
+width=$(od -An -tu1 -j16 -N4 "$out/a/box.png" | awk '{print $1*16777216+$2*65536+$3*256+$4}')
+[ "$width" -lt 1600 ] || fail "box.png is $width px wide; expected a crop to content"
+
 # Deterministic: a second render is byte-identical.
 run flow.mmd sequence.mmd -o /out/b
 for f in flow.svg flow.png sequence.svg; do
@@ -50,6 +59,7 @@ run --check flow.mmd sequence.mmd box.html shapes.svg
 
 # Bad input fails with status 1 and leaves no output.
 [ "$(status run --check bad.mmd)" = 1 ] || fail "--check bad.mmd should exit 1"
+[ "$(status run --check bad-doc.md)" = 1 ] || fail "--check bad-doc.md should exit 1"
 [ "$(status run --check broken.svg)" = 1 ] || fail "--check broken.svg should exit 1"
 [ "$(status run bad.mmd -o /out/bad)" = 1 ] || fail "rendering bad.mmd should exit 1"
 ls "$out/bad"/* >/dev/null 2>&1 && fail "output was kept for bad.mmd"

@@ -1,6 +1,6 @@
 # diagram-render
 
-Renders diagrams to SVG and PNG with headless Chromium, so a repo that has diagrams does not need its own Chromium setup. It takes Mermaid (`.mmd`), HTML and SVG files. Mermaid is bundled in the image, so it works offline. Nothing to install except Docker.
+Renders diagrams to SVG and PNG with headless Chromium, so a repo that has diagrams does not need its own Chromium setup. It takes Mermaid (`.mmd`, or ```` ```mermaid ```` blocks in Markdown), HTML and SVG files. Mermaid is bundled in the image, so it works offline. Nothing to install except Docker.
 
 ## Quick start
 
@@ -22,7 +22,7 @@ docker run --rm -v "$PWD:/work:ro" ghcr.io/modem7/tooling-diagram-render:latest 
 diagram-render [options] INPUT [INPUT ...] [-o OUT]
 ```
 
-Each input is a file or a folder; a folder means every `.mmd`, `.mermaid`, `.html` and `.svg` file directly inside it.
+Each input is a file or a folder; a folder means every `.mmd`, `.mermaid`, `.md`, `.html` and `.svg` file directly inside it.
 
 | Option | Meaning |
 | --- | --- |
@@ -43,8 +43,9 @@ Exit status: `0` all inputs fine, `1` any render or syntax failure (other inputs
 | Input | SVG | PNG |
 | --- | --- | --- |
 | `.mmd`, `.mermaid` | Rendered by Mermaid | Rendered from that SVG |
+| `.md`, `.markdown` | One per ```` ```mermaid ```` or `~~~mermaid` block, named `stem-1`, `stem-2` and so on | Same; `--check` names blocks as `file.md:LINE`. A Markdown file with no Mermaid blocks is skipped with a note |
 | `.svg` | Copied unchanged (after a well-formedness check) | Rasterised at `--scale` |
-| `.html` | Not possible; asking for it alone is an error | Screenshot of `<body>` or `--selector` |
+| `.html` | Not possible; asking for it alone is an error | Cropped to the content of `<body>`, or to `--selector` |
 
 Two inputs with the same file name (`a/x.mmd`, `b/x.svg`) would write the same output, so that is a usage error. Run them separately with different `-o` folders.
 
@@ -68,11 +69,11 @@ Because this runs in a container, nothing (Chromium, Playwright) is installed on
 
 ## Limits
 
-- Mermaid diagrams only from `.mmd` / `.mermaid` files; Mermaid inside Markdown code fences is not extracted.
-- One diagram per file.
-- Fonts are Liberation Sans plus Noto Color Emoji; a diagram that asks for another font gets a fallback. Colours and layout are Mermaid's, not editable beyond `--theme` and `--config`.
-- HTML capture is of the page as Chromium lays it out at `--width`; use `--selector` to crop to one element.
-- Output is only byte-identical within one image version.
+- One diagram per `.mmd` file (Mermaid has no multi-diagram file); use Markdown blocks for several.
+- Fonts are Liberation Sans plus Noto Color Emoji. If `--config` names another first font that is not installed, a warning says so and a fallback is used. Colours and layout are Mermaid's, not editable beyond `--theme` and `--config`.
+- Mermaid's plain-SVG labels sit about a pixel low in their boxes compared with its HTML labels; that is Mermaid's own text placement, not something this tool adjusts.
+- Output is byte-identical only within one image version: Mermaid and Chromium are pinned per release, and a bump can move pixels. The same image always gives the same bytes.
+- Fenced blocks inside a list item that is indented more than three spaces are not found.
 
 ## Test
 
