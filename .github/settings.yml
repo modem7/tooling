@@ -4,9 +4,9 @@ _extends: .github
 
 repository:
   name: tooling
-  description: "Docker image that turns Markdown into PDF: CV template and other documents"
+  description: "Personal tooling: small, self-contained tools and Docker images. First tool: md2pdf, Markdown to PDF"
   homepage: https://modem7.com
-  topics: docker, markdown, pdf, pandoc, chromium, cv
+  topics: tooling, docker, markdown, pdf, pandoc, chromium
 
   private: false
   has_issues: true

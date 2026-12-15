@@ -19,9 +19,9 @@ jobs:
       - name: Build image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
+          context: md2pdf
           load: true
           tags: tooling:ci
 
       - name: Smoke test the examples
-        run: scripts/smoke-test.sh tooling:ci
+        run: md2pdf/smoke-test.sh tooling:ci
