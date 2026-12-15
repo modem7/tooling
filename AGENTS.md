@@ -26,7 +26,7 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 
 ## wait-ci (`wait-ci/`)
 
-- Bash plus `gh` and `jq`. **Agents must not run it to poll CI**: it is for the user's terminal and for pipelines. Auto-fix and the desktop app deliver CI events; read checks once with `gh pr checks`.
+- Bash plus `gh` and `jq`. **Agents do not run it**: it is for the user's terminal and for pipelines. An agent polls its own PR with a bounded `Monitor` until-loop on `gh pr checks` (see "Workflows and YAML").
 - Token from `GH_TOKEN` in the environment only: never a flag, never printed, never in the image or the tests.
 - `release-check <tool>-v<version>` mode (same script): waits for the `release.yml` run of the tag, then checks `:<version>` and `:latest` pull anonymously from GHCR with `curl` (no `GH_TOKEN` sent, so a private package fails). Same rule: for the user's terminal and pipelines, never for agents to poll. The tag is validated against a strict regex before use; the registry token is passed to `curl` on stdin and never printed. The image keeps `curl` for this.
 - Test: `docker build -t tooling-wait-ci:dev wait-ci && wait-ci/smoke-test.sh tooling-wait-ci:dev`. It uses the stubs `wait-ci/tests/gh` and `wait-ci/tests/curl` and needs no network or token; it takes about a minute.
@@ -84,7 +84,7 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 
 - Parse every workflow or YAML file you change with a YAML parser before opening the PR (`python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" FILE`). A plain scalar containing `: ` once made a workflow invalid, and GitHub only showed "workflow file issue".
 - Pin actions by commit SHA with a version comment, as the existing workflows do.
-- Do not poll CI or turn on auto-merge. Read the checks once, and merge only when asked and only when nothing is failing or pending.
+- Poll CI yourself on every PR you open or are asked to merge, so the user never has to say a check has turned green: a `Monitor` until-loop on `gh pr checks` (about 20 s between reads, stop after about 20 minutes), not a chain of `sleep` calls. When nothing is failing or pending, merge if asked to, otherwise report green. Fix and push a failure you can read in the log. Do not turn on auto-merge, and merge only when asked.
 
 ## Tooling quirks
 
