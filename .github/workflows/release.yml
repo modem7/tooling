@@ -1,8 +1,10 @@
 name: release
 
+# Tag a tool as <tool>-v<version>, for example md2pdf-v0.1.1. That builds the
+# <tool>/ folder and publishes ghcr.io/modem7/tooling-<tool>:<version> and :latest.
 on:
   push:
-    tags: ["v*"]
+    tags: ["*-v[0-9]*"]
 
 permissions:
   contents: read
@@ -21,15 +23,26 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-      - name: Work out tags
+      - name: Work out tool and tags
         id: tags
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          echo "list=ghcr.io/modem7/tooling:${version},ghcr.io/modem7/tooling:latest" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          tool="${TAG%-v*}"
+          version="${TAG##*-v}"
+          if ! [[ "$tool" =~ ^[a-z0-9][a-z0-9-]*$ ]] || ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "tag must look like <tool>-v1.2.3, got $TAG" >&2
+            exit 1
+          fi
+          [ -f "$tool/Dockerfile" ] || { echo "no $tool/Dockerfile" >&2; exit 1; }
+          image="ghcr.io/modem7/tooling-$tool"
+          echo "tool=$tool" >> "$GITHUB_OUTPUT"
+          echo "list=$image:$version,$image:latest" >> "$GITHUB_OUTPUT"
 
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: md2pdf
+          context: ${{ steps.tags.outputs.tool }}
           push: true
           tags: ${{ steps.tags.outputs.list }}

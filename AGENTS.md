@@ -13,4 +13,5 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.
-- Releases are `v*` tags that publish `ghcr.io/modem7/tooling` from `md2pdf/`; ask before tagging. The image name is the repo name, so revisit it when a second image appears.
+- One monorepo, one Docker image per tool. Each tool folder has a `Dockerfile`, a `smoke-test.sh` that takes an image name, and a `README.md`; CI discovers tools by their `Dockerfile` and builds and tests each one.
+- Releases are per tool: a `<tool>-v<version>` tag (for example `md2pdf-v0.1.1`) builds `<tool>/` and publishes `ghcr.io/modem7/tooling-<tool>`. `v0.1.0` predates this and was published as `ghcr.io/modem7/tooling`. Ask before tagging.
