@@ -22,4 +22,12 @@ if run --max-pages 0 cv.md -o /out/limit 2>/dev/null; then
 fi
 [ ! -e "$out/limit/cv.pdf" ] || { echo "FAIL: over-limit PDF was kept" >&2; exit 1; }
 
+# The rendered PDFs must also pass pdfcheck (widows, orphans, stranded headings,
+# near-empty pages), built from this repo so the check is the current one.
+check_image="tooling-pdfcheck:md2pdf-smoke"
+docker build -q -t "$check_image" "$here/../pdfcheck" >/dev/null
+trap 'rm -rf "$out"; docker rmi "$check_image" >/dev/null 2>&1 || true' EXIT
+docker run --rm -v "$out:/work:ro" "$check_image" --max-pages 2 cv.pdf report.pdf \
+  || { echo "FAIL: pdfcheck found a layout problem in the rendered PDFs" >&2; exit 1; }
+
 echo "smoke test passed"
