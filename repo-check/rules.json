@@ -1,0 +1,42 @@
+{
+  "files": [
+    ".gitattributes",
+    ".editorconfig",
+    ".gitignore",
+    ".wakatime-project",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "renovate.json",
+    ".github/CODEOWNERS",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/ISSUE_TEMPLATE/",
+    ".github/workflows/autoassign.yml",
+    ".github/settings.yml"
+  ],
+  "settings": {
+    "path": ".github/settings.yml",
+    "extends": ".github",
+    "repository_keys": [
+      "description", "homepage", "topics", "private", "has_issues", "has_wiki",
+      "has_downloads", "has_projects", "has_discussions", "default_branch",
+      "allow_squash_merge", "allow_rebase_merge", "allow_merge_commit",
+      "delete_branch_on_merge", "allow_update_branch",
+      "enable_automated_security_fixes", "enable_vulnerability_alerts"
+    ],
+    "repository_values": {"default_branch": "master", "delete_branch_on_merge": true},
+    "forbidden_keys": {
+      "labels": "labels come from modem7/.github; remove the labels block",
+      "branches": "branch protection is not used; remove the branches block"
+    }
+  },
+  "gitignore": {"required_lines": [".desloppify/"]},
+  "license": {"holder": "modem7", "spdx_text": "Permission is hereby granted, free of charge"},
+  "renovate": {"extends": "github>modem7/renovate-config"},
+  "forbidden_files": {
+    ".github/FUNDING.yml": "FUNDING.yml is inherited from modem7/.github; do not copy one",
+    "FUNDING.yml": "FUNDING.yml is inherited from modem7/.github; do not copy one",
+    ".github/rulesets": "branch protection is not used; the PR workflow covers it",
+    ".github/branch-protection.yml": "branch protection is not used; the PR workflow covers it"
+  },
+  "gitattributes": {"default_rule": "* text=auto eol=lf"}
+}

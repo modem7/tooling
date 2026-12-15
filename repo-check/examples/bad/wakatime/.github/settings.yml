@@ -1,0 +1,21 @@
+_extends: .github
+# https://github.com/repository-settings/app
+
+repository:
+  description: A sample repository for tests
+  homepage: https://example.invalid
+  topics: sample, test
+  private: false
+  has_issues: true
+  has_wiki: false
+  has_downloads: true
+  has_projects: false
+  has_discussions: false
+  default_branch: master
+  allow_squash_merge: true
+  allow_rebase_merge: true
+  allow_merge_commit: true
+  delete_branch_on_merge: true
+  allow_update_branch: true
+  enable_automated_security_fixes: true
+  enable_vulnerability_alerts: true

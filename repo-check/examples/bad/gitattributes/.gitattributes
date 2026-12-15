@@ -1,0 +1,3 @@
+# Line endings
+*.bat text eol=crlf
+*.png binary
