@@ -36,6 +36,14 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Test: `docker build -t tooling-repo-check:dev repo-check && repo-check/smoke-test.sh tooling-repo-check:dev`.
 - `repo-check/examples/` is fictional only. You may run the image against the private repos to see it work, but report counts only.
 
+## diagram-render (`diagram-render/`)
+
+- Python script `diagram-render/diagram_render.py` driving Playwright Chromium, same pinned setup as md2pdf. Mermaid comes from `package.json` and `package-lock.json` (Renovate bumps them; regenerate the lock with `npm install --package-lock-only --ignore-scripts`).
+- JavaScript is ON only in the Mermaid context, which receives diagram text and nothing else. HTML and SVG inputs use a JS-off context; keep it that way. Network requests are blocked in every context; never add a CDN fetch.
+- Output must stay deterministic: fixed ids, fonts and viewport. The smoke test renders twice and compares bytes.
+- Test: `docker build -t tooling-diagram-render:dev diagram-render && diagram-render/smoke-test.sh tooling-diagram-render:dev`.
+- `diagram-render/examples/` is fictional only.
+
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.

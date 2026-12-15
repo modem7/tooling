@@ -1,0 +1,8 @@
+{
+  "name": "diagram-render-deps",
+  "private": true,
+  "description": "Pins the Mermaid bundle that diagram-render ships",
+  "dependencies": {
+    "mermaid": "12.4.1"
+  }
+}
