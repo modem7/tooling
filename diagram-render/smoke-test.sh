@@ -5,7 +5,13 @@ set -euo pipefail
 image="${1:-tooling-diagram-render:dev}"
 here="$(cd "$(dirname "$0")" && pwd)"
 out="$(mktemp -d)"
-trap 'rm -rf "${out:?}"' EXIT
+# Files made by the container belong to uid 1000, which is not always the caller,
+# so the container empties the folder before it is removed.
+cleanup() {
+  docker run --rm -v "$out:/out" --entrypoint sh "$image" -c 'rm -rf /out/* /out/.[!.]*' >/dev/null 2>&1 || true
+  rm -rf "${out:?}"
+}
+trap cleanup EXIT
 chmod 0777 "$out"
 # No network: proves Mermaid is bundled and nothing is fetched while rendering.
 run() { docker run --rm --network none -v "$here/examples:/work:ro" -v "$out:/out" "$image" "$@"; }
