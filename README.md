@@ -3,9 +3,21 @@
 [![ci](https://github.com/modem7/tooling/actions/workflows/ci.yml/badge.svg)](https://github.com/modem7/tooling/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
-A Docker image that turns Markdown into PDF. Pandoc renders the Markdown to HTML and headless Chromium prints it, with the same Carlito fonts and navy accent as [cv-template](https://github.com/modem7/cv-template). Nothing to install except Docker.
+Small, self-contained tools and Docker images I use across my other projects. Each tool does one job, runs from a container, and needs nothing installed except Docker.
 
-## Quick start
+## Tools
+
+| Tool | What it does | Image |
+| --- | --- | --- |
+| [md2pdf](#md2pdf) | Turns Markdown into PDF, with a theme that matches [cv-template](https://github.com/modem7/cv-template) | `ghcr.io/modem7/tooling` |
+
+More will be added here as they appear. Each gets its own section below.
+
+## md2pdf
+
+Pandoc renders the Markdown to HTML and headless Chromium prints it, with the same Carlito fonts and navy accent as cv-template.
+
+### Quick start
 
 ```bash
 docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling:latest report.md
@@ -25,7 +37,7 @@ On Windows cmd:
 docker run --rm -v "%cd%:/work" ghcr.io/modem7/tooling:latest report.md
 ```
 
-## Usage
+### Usage
 
 ```text
 md2pdf [options] INPUT [INPUT ...]
@@ -53,7 +65,7 @@ docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling --theme cv --max-pages 2 
 docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling --page-numbers docs/ -o out/
 ```
 
-## Themes
+### Themes
 
 | Theme | For |
 | --- | --- |
@@ -62,9 +74,13 @@ docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling --page-numbers docs/ -o o
 
 See [examples/cv.md](examples/cv.md) and [examples/report.md](examples/report.md). A YAML front matter block (`title`, `author`) sets the PDF's title and author. Relative image paths resolve from the Markdown file's folder.
 
-## Safety
+### Safety
 
 Chromium runs with JavaScript off, so raw HTML in a Markdown file cannot execute code. Remote images and fonts are still fetched. The container runs as a non-root user.
+
+## Adding a tool
+
+Keep each tool small and self-contained, with its own entry in the table above and its own section. A tool that ships as an image needs a smoke test in `scripts/` that CI runs. Today the repo is flat: `md2pdf.py`, `themes/` and `templates/` belong to md2pdf, and the root `Dockerfile` builds it.
 
 ## Build and test
 
@@ -76,7 +92,7 @@ docker build -t tooling:dev .
 scripts/smoke-test.sh tooling:dev
 ```
 
-CI builds the image and runs the smoke test on every pull request. Pushing a `v*` tag publishes `ghcr.io/modem7/tooling:<version>` and `:latest`.
+CI builds the image and runs the smoke test on every pull request. Pushing a `v*` tag publishes `ghcr.io/modem7/tooling:<version>` and `:latest`; the image covers whatever the repo holds at that tag.
 
 ## Licence
 
