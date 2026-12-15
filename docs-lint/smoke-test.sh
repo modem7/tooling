@@ -33,7 +33,7 @@ bad="$here/examples/bad"
 mkdir "$tmp/sym"; cp -r "$good/." "$tmp/sym/"; ln -s /etc/passwd "$tmp/sym/leak.md"
 expect_pass "$tmp/sym"   # symlink out of the tree is ignored
 expect_pass "$good"
-expect_pass "$good" --check links,empty,ips,macs
+expect_pass "$good" --check links,empty,ips,macs,wikilinks --ip-all-files
 lint "$good" --json >"$tmp/out"; grep -q '"ok": true' "$tmp/out" || fail "--json did not report ok"
 
 # Each bad fixture fails with a readable file:line message.
@@ -44,6 +44,11 @@ expect_fail "$bad/empty"         "title-only.md:1: [empty] file has only a title
 expect_fail "$bad/public-ip"     "index.md:3: [ips] public IP 11.22.33.44"
 expect_fail "$bad/mac"           "index.md:3: [macs] MAC address 3a:5c:7e:11:22:33" --check macs
 expect_pass "$bad/mac"           # macs is opt-in
+expect_fail "$bad/wikilink"      "index.md:3: [wikilinks] wikilink [[Another Page]]" --check wikilinks
+expect_pass "$bad/wikilink"      # wikilinks is opt-in
+expect_pass "$bad/ip-in-config"  # Markdown only by default
+expect_fail "$bad/ip-in-config"  "config.yml:1: [ips] public IP 11.22.33.44" --ip-all-files
+expect_pass "$bad/ip-in-config"  --ip-all-files --exclude "config.yml"
 expect_fail "$bad/public-ip"     '"check": "ips"' --json
 
 # --skip and the allowlist option work.

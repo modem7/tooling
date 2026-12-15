@@ -28,6 +28,9 @@ class Context:
     files: List[str]  # absolute paths of the Markdown files to check
     options: Dict[str, object] = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)
+    paths: List[str] = field(default_factory=list)  # PATH arguments as given
+    exclude: List[str] = field(default_factory=list)
+    _text_files: Optional[List[str]] = None
 
     def rel(self, path: str) -> str:
         return os.path.relpath(path, self.cwd).replace(os.sep, "/")
@@ -100,3 +103,51 @@ def find_markdown(paths: Iterable[str], cwd: str, exclude: Iterable[str]) -> Lis
             raise FileNotFoundError(p)
     rel = lambda f: os.path.relpath(f, cwd).replace(os.sep, "/")
     return sorted(f for f in found if not excluded(rel(f), exclude))
+
+
+def is_text(path: str) -> bool:
+    try:
+        with open(path, "rb") as fh:
+            return b"\0" not in fh.read(8192)
+    except OSError:
+        return False
+
+
+def find_text_files(ctx: "Context") -> List[str]:
+    """Every non-binary file under the PATH arguments, dot-directories included.
+
+    Uses `git ls-files` when the tree is a git repository (so ignored and
+    build files are left out), otherwise walks the tree skipping .git and
+    node_modules. Cached on the context.
+    """
+    if ctx._text_files is not None:
+        return ctx._text_files
+    from .gitutil import tracked_files  # local import: git is optional
+
+    roots = [os.path.abspath(os.path.join(ctx.cwd, p)) for p in (ctx.paths or ["."])]
+    tracked = tracked_files(ctx.cwd)
+    found = set()
+    for root in roots:
+        if os.path.isfile(root):
+            found.add(root)
+            continue
+        if tracked is not None:
+            for rel in tracked:
+                f = os.path.join(ctx.cwd, rel)
+                if f == root or f.startswith(root.rstrip(os.sep) + os.sep):
+                    found.add(f)
+            continue
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(d for d in dirnames if d != ".git" and d not in SKIP_DIRS)
+            found.update(os.path.join(dirpath, n) for n in filenames)
+    real_roots = [os.path.realpath(r) for r in roots]
+    out = []
+    for f in sorted(found):
+        real = os.path.realpath(f)
+        # A symlink leading outside the given paths is not read.
+        if not any(os.path.commonpath([r, real]) == r for r in real_roots):
+            continue
+        if os.path.isfile(f) and not excluded(ctx.rel(f), ctx.exclude) and is_text(f):
+            out.append(f)
+    ctx._text_files = out
+    return out
