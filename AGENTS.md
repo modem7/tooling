@@ -24,6 +24,13 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Test: `docker build -t tooling-docs-lint:dev docs-lint && docs-lint/smoke-test.sh tooling-docs-lint:dev`.
 - `docs-lint/examples/` is fictional only. Never copy content from `homelab-docs` or another private repo into it.
 
+## repo-check (`repo-check/`)
+
+- Python plus PyYAML; the standard lives in `repo-check/rules.json`, not in code. When `modem7/DefaultRepo` changes, update that file and the fixtures in `repo-check/examples/`.
+- Read-only on the mounted repo; git runs with `safe.directory` for that repo only, on the command line.
+- Test: `docker build -t tooling-repo-check:dev repo-check && repo-check/smoke-test.sh tooling-repo-check:dev`.
+- `repo-check/examples/` is fictional only. You may run the image against the private repos to see it work, but report counts only.
+
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.

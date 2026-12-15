@@ -18,6 +18,7 @@ A lot of the tooling in this repo is vibe coded: written with [Claude Code](http
 | [pdfcheck](pdfcheck/) | Checks a finished PDF's layout: page limit, widows, orphans, stranded headings, near-empty pages | `ghcr.io/modem7/tooling-pdfcheck` |
 | [cv-lint](cv-lint/) | Checks CVs, cover letters and other prose Markdown for em dashes, inconsistent full stops, untagged bullets and similar | `ghcr.io/modem7/tooling-cv-lint` |
 | [docs-lint](docs-lint/) | Read-only Markdown checks: relative links and anchors, empty files, public IPs, MACs, stale files | `ghcr.io/modem7/tooling-docs-lint` |
+| [repo-check](repo-check/) | Read-only check of a repo against the `DefaultRepo` baseline: starter files, `settings.yml`, `.gitignore`, licence year, Renovate preset | `ghcr.io/modem7/tooling-repo-check` |
 
 More will be added here as they appear.
 
