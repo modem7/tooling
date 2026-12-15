@@ -9,6 +9,10 @@ case "$1 $2" in
   "event listen")
     [ "${3:-}" = "--help" ] && { [ "${STUB_EVENTS:-1}" = 1 ]; exit; }
     exit "${STUB_EVENT_RC:-0}" ;;
+  "run list")
+    n=$(cat "$d/rn" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" >"$d/rn"
+    f="$d/rl.$n.json"; [ -f "$f" ] || f=$(ls "$d"/rl.*.json | sort -t. -k2 -n | tail -1)
+    cat "$f"; exit ;;
   "pr view") cat "$d/head"; exit ;;
   "api repos/"*)
     [ -z "${STUB_API_FAIL:-}" ] || { echo "stub: HTTP 500" >&2; exit 1; }

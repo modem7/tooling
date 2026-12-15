@@ -45,6 +45,34 @@ still pending:
 
 Checks are read from the check-runs API plus legacy commit statuses (which is how some external CI reports).
 
+## release-check
+
+After a `<tool>-v<version>` tag is pushed, confirm the release worked: the `release.yml` run for that tag succeeded, and `ghcr.io/<owner>/<repo>-<tool>:<version>` and `:latest` pull anonymously (the package is public).
+
+```bash
+docker run --rm -e GH_TOKEN ghcr.io/modem7/tooling-wait-ci release-check wait-ci-v0.2.0
+```
+
+```text
+wait-ci release-check TAG [--repo OWNER/REPO] [--workflow FILE] [--timeout SECS] [--appear-timeout SECS] [--interval SECS]
+```
+
+Defaults: `--repo modem7/tooling`, `--workflow release.yml`, `--timeout 1800`, `--appear-timeout 300` (exit `3` if no run for the tag appears), `--interval 30` (minimum 5; a slow poll with a hard stop, like `--sha`). The image path is `ghcr.io/<owner>/<repo-name>-<tool>`, lower-cased.
+
+Exit status: `0` run succeeded and both images pull anonymously, `1` the run did not succeed (any conclusion other than `success`), or an image is missing (404), not anonymously pullable (401 or 403), or the registry failed, `2` usage error, `3` timeout.
+
+```text
+run:   success  https://github.com/modem7/tooling/actions/runs/1
+image: ghcr.io/modem7/tooling-wait-ci:0.2.0  anonymous pull ok
+image: ghcr.io/modem7/tooling-wait-ci:latest  anonymous pull ok
+PASS: wait-ci-v0.2.0 released: run succeeded, :0.2.0 and :latest pull anonymously
+```
+
+- The tag must match `^[a-z0-9-]+-v[0-9]+\.[0-9]+\.[0-9]+$` (so `-rc1` tags are refused); it is checked before anything runs. The run is found by `gh run list --workflow release.yml --branch <tag>`; the newest run for the tag counts.
+- `GH_TOKEN` is used for `gh` only. The image check asks `ghcr.io/token` for an anonymous pull token and reads the manifest with that, never with `GH_TOKEN`, so a private package fails. The registry token goes to `curl` on stdin, not its arguments, and nothing is printed.
+- Limit: GHCR answers 401 for a package that does not exist as well as for a private one, so 401 and 403 are reported as "private, or does not exist". If the run succeeded, private is the likely cause. Only the manifest is read (no layers are pulled), so it proves the tag is publicly resolvable, not that a full `docker pull` works on your platform.
+- Same rule as the rest: for your terminal and pipelines, not for agents to poll.
+
 ## Container or script?
 
 The logic is one Bash script, `wait-ci.sh`; it needs only `gh` (2.107 or newer for events) and `jq`. On your own machine, running the script directly is the better shape: `gh` is already installed and logged in, and a container adds nothing. The image is for pipelines that have Docker but not `gh` (Woodpecker steps, for example) and pins a checked `gh` release. Both are the same code.
@@ -55,6 +83,6 @@ The logic is one Bash script, `wait-ci.sh`; it needs only `gh` (2.107 or newer f
 docker build -t tooling-wait-ci:dev wait-ci && wait-ci/smoke-test.sh tooling-wait-ci:dev
 ```
 
-No network and no real token. `tests/gh` is a stub `gh` that plays GitHub from files: it returns pending then success, failure, a failing re-run, legacy statuses, a check that never finishes, no checks at all, a late-starting workflow and a failing API, with and without `gh event listen`. The test asserts exit codes `0`, `1`, `2` and `3`, the summary text, that the token never appears in output or in `gh`'s arguments, and that none is baked into the image. It takes about a minute because of real (short) waits.
+No network and no real token. `tests/gh` is a stub `gh` that plays GitHub from files: it returns pending then success, failure, a failing re-run, legacy statuses, a check that never finishes, no checks at all, a late-starting workflow and a failing API, with and without `gh event listen`. `tests/curl` plays the GHCR token and manifest endpoints for `release-check`: success, failed or cancelled run, missing image (404), private package (401, 403), refused registry token, and both timeouts, plus bad tags and that neither token reaches `curl`'s arguments. The test asserts exit codes `0`, `1`, `2` and `3`, the summary text, that the token never appears in output or in `gh`'s arguments, and that none is baked into the image. It takes about a minute because of real (short) waits.
 
 `GH_VERSION` in the `Dockerfile` pins the `gh` release; the image build checks it against the release's published checksums.
