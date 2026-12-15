@@ -10,6 +10,13 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Test: `docker build -t tooling:dev md2pdf && md2pdf/smoke-test.sh tooling:dev`.
 - Never add personal data to `md2pdf/examples/`; every name and number there is fictional.
 
+## pdfcheck (`pdfcheck/`)
+
+- PDF layout checker: poppler plus Python on a slim base, no browser. One script, `pdfcheck/pdfcheck.py`; it only reads the PDFs.
+- The heuristics are documented in its README with their limits; change the README when you change a heuristic.
+- `pdfcheck/fixtures.py` writes the fictional test PDFs (stdlib only, Courier). Never test against real documents, and never commit a PDF made from personal data.
+- Test: `docker build -t tooling-pdfcheck:dev pdfcheck && pdfcheck/smoke-test.sh tooling-pdfcheck:dev`.
+
 ## docs-lint (`docs-lint/`)
 
 - Python standard library only; package in `docs-lint/docs_lint/`. Each check is a registered function (see its README), so new checks are a new module plus one import in `checks.py`.
