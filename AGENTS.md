@@ -1,6 +1,6 @@
 # Agent notes
 
-Collection of small, self-contained tools and Docker images. Each tool lives in its own folder with its own `README.md`; the root `README.md` is the index. Add a row there for every new tool.
+Collection of small, self-contained tools and Docker images. Each tool lives in its own folder with its own `README.md`; the root `README.md` is the index. Add a row there for every new tool (see "Adding a tool" below).
 
 ## md2pdf (`md2pdf/`)
 
@@ -29,3 +29,27 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Changes go through a pull request; the default branch is `master`.
 - One monorepo, one Docker image per tool. Each tool folder has a `Dockerfile`, a `smoke-test.sh` that takes an image name, and a `README.md`; CI discovers tools by their `Dockerfile` and builds and tests each one.
 - Releases are per tool: a `<tool>-v<version>` tag (for example `md2pdf-v0.1.1`) builds `<tool>/` and publishes `ghcr.io/modem7/tooling-<tool>`. `v0.1.0` predates this and was published as `ghcr.io/modem7/tooling`. Ask before tagging.
+
+## Adding a tool
+
+1. Make a folder `<tool>/` with a `README.md`, a `Dockerfile` (non-root user), and a `smoke-test.sh` that takes the image name as its first argument. CI finds the tool by its `Dockerfile`, so `ci.yml` needs no edit.
+2. The smoke test must prove both sides: clean input passes and deliberately bad input fails.
+3. Add a row to the Tools table in the root `README.md`.
+4. Build the image and run the smoke test locally with Docker before opening the PR.
+5. After the PR merges, propose a `<tool>-v0.1.0` tag. Do not push it until asked.
+
+## Test data
+
+- Everything in examples, fixtures and tests is fictional: made-up names, documentation IP ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`) and invented hostnames.
+- Several tools are used on private repos (`homelab-docs`, `medical-record`) and on a real CV. You may run a finished image read-only against a local copy to see it work, but never copy their content, output or findings into this repo, a PR or an issue. Report counts only.
+
+## Workflows and YAML
+
+- Parse every workflow or YAML file you change with a YAML parser before opening the PR (`python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" FILE`). A plain scalar containing `: ` once made a workflow invalid, and GitHub only showed "workflow file issue".
+- Pin actions by commit SHA with a version comment, as the existing workflows do.
+- Do not poll CI or turn on auto-merge. Read the checks once, and merge only when asked and only when nothing is failing or pending.
+
+## Tooling quirks
+
+- A PreToolUse hook false-positives on `-f` in `gh workflow run -f ...` (it reads it as a forced checkout). Use `--raw-field` and keep it out of any command that also runs `git checkout`.
+- Put commit messages and PR bodies in the scratchpad directory and pass them with `git commit -F` and `gh pr create --body-file`. No AI attribution lines or co-author trailers.

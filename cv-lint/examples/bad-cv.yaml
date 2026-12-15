@@ -1,0 +1,14 @@
+name: Sam Carter
+experience:
+  - company: Fictional Hosting Ltd
+    role: Platform Engineer
+    start: "2021"
+    end: "2024"
+    bullets:
+      - text: Ran 120 virtual machines for hosting customers.
+        tags: [linux]
+      - text: Replaced a manual checklist with Ansible roles — cutting build time to 20 minutes.
+        tags: [iac]
+      - text: Introduced dashboards with alerts tied to runbooks
+      - text: Wrote the incident review template.
+        tags: []
