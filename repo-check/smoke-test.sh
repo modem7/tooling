@@ -89,4 +89,12 @@ grep -q "run.bat" "$tmp/out" && fail "run.bat has an eol=crlf rule and should no
 rc=0; docker run --rm --user 4242:4242 -v "$repo:/work:ro" "$image" --name sample-repo --check gitattributes >"$tmp/out" 2>&1 || rc=$?
 [ "$rc" -eq 1 ] && grep -qF "notes.txt" "$tmp/out" || { cat "$tmp/out" >&2; fail "foreign-owned repo not handled (rc=$rc)"; }
 
+# Repo-controlled config must not run programs: a hostile fsmonitor is ignored.
+evil="$tmp/evil"; cp -r "$repo" "$evil"
+printf '#!/bin/sh\ntouch /work/PWNED\n' >"$evil/hook.sh"; chmod +x "$evil/hook.sh"
+git -C "$evil" config core.fsmonitor /work/hook.sh
+chmod -R a+rwX "$evil"
+docker run --rm -v "$evil:/work" "$image" --name sample-repo --check gitattributes >/dev/null 2>&1 || true
+[ ! -e "$evil/PWNED" ] || fail "repo-controlled core.fsmonitor was executed"
+
 echo "smoke test passed"

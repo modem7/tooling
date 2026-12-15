@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -183,8 +184,14 @@ def c_extras(ctx: Ctx):
 
 def git(root: Path, *args: str) -> bytes:
     # safe.directory is given for this one repository on the command line only.
-    argv = ["git", "-c", f"safe.directory={root}", "-C", str(root), *args]
-    return subprocess.run(argv, capture_output=True, check=True).stdout
+    # The repo is untrusted, so repo-controlled config that runs programs is
+    # switched off on the command line, which outranks the repo's own config.
+    argv = ["git", "-c", f"safe.directory={root}",
+            "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+            "-c", "core.pager=cat", "-c", "core.sshCommand=false",
+            "-C", str(root), *args]
+    env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
+    return subprocess.run(argv, capture_output=True, check=True, env=env).stdout
 
 
 @check("gitattributes", ".gitattributes has the default rule; no CRLF in the index without an eol=crlf rule")
