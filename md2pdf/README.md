@@ -73,7 +73,7 @@ docker build -t tooling:dev md2pdf
 md2pdf/smoke-test.sh tooling:dev
 ```
 
-CI builds the image from this folder and runs the smoke test on every pull request. Pushing a `md2pdf-v<version>` tag, for example `md2pdf-v0.1.1`, publishes `ghcr.io/modem7/tooling-md2pdf:<version>` and `:latest`.
+The smoke test renders the examples, then runs [pdfcheck](../pdfcheck/) on the PDFs (it builds that image from `pdfcheck/`, so it needs the whole repo checked out). CI builds the image from this folder and runs the smoke test on every pull request. Pushing a `md2pdf-v<version>` tag, for example `md2pdf-v0.1.1`, publishes `ghcr.io/modem7/tooling-md2pdf:<version>` and `:latest`.
 
 ## Files
 
