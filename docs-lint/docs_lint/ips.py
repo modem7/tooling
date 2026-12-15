@@ -5,7 +5,7 @@ import ipaddress
 import os
 import re
 
-from .core import Context, Finding, check
+from .core import Context, Finding, check, find_text_files
 
 IGNORE_MARKERS = ("docs-lint: ignore", "ip-scan: ignore")  # second: cheat-sheets name
 CONTEXT_MAX = 100
@@ -75,7 +75,7 @@ def _snippet(line):
     return text if len(text) <= CONTEXT_MAX else text[:CONTEXT_MAX - 3] + "..."
 
 
-@check("ips", "real-looking public IPv4 addresses (allowlist: .ip-allowlist)")
+@check("ips", "real-looking public IPv4 addresses (allowlist: .ip-allowlist; --ip-all-files for non-Markdown)")
 def check_ips(ctx: Context):
     allow_path = os.path.join(ctx.cwd, str(ctx.options.get("allowlist", ".ip-allowlist")))
     try:
@@ -83,7 +83,8 @@ def check_ips(ctx: Context):
     except ValueError as exc:
         raise SystemExit("docs-lint: error: " + str(exc))
     allow_abs = os.path.abspath(allow_path)
-    for path in ctx.files:
+    files = find_text_files(ctx) if ctx.options.get("ip_all_files") else ctx.files
+    for path in files:
         if os.path.abspath(path) == allow_abs:
             continue
         name = ctx.rel(path)

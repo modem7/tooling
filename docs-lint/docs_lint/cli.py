@@ -55,6 +55,9 @@ def build_parser():
     p.add_argument("--allowlist", default=".ip-allowlist", metavar="FILE",
                    help="ips: allowlist of IP or CIDR [path-glob] per line "
                         "(default: .ip-allowlist; ignored if missing)")
+    p.add_argument("--ip-all-files", action="store_true",
+                   help="ips: scan every text file under PATH (tracked files when in a git "
+                        "repo), not only Markdown")
     p.add_argument("--months", type=months_arg, default=12, metavar="N",
                    help="freshness: flag files not touched for over N months (default 12)")
     p.add_argument("--today", type=parse_date, metavar="YYYY-MM-DD",
@@ -91,8 +94,8 @@ def main(argv=None):
         print("docs-lint: error: no such file or directory: {}".format(exc), file=sys.stderr)
         return 2
 
-    ctx = Context(cwd=cwd, files=files, options={
-        "allowlist": args.allowlist, "months": args.months, "today": args.today,
+    ctx = Context(cwd=cwd, files=files, paths=args.paths, exclude=args.exclude, options={
+        "allowlist": args.allowlist, "ip_all_files": args.ip_all_files, "months": args.months, "today": args.today,
         "ignore_revs_file": args.ignore_revs_file})
 
     findings, status = [], {}

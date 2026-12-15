@@ -1,6 +1,7 @@
 """Checks `links` (relative links and anchors) and `empty` (empty files)."""
 
 import os
+import re
 from urllib.parse import unquote
 
 from .core import Context, Finding, check
@@ -47,3 +48,16 @@ def check_empty(ctx: Context):
             yield Finding(ctx.rel(path), 1, "empty", "file is empty")
         elif len(content) == 1 and HEADING_RE.match(content[0]):
             yield Finding(ctx.rel(path), 1, "empty", "file has only a title and no content")
+
+
+# A [[ not followed by ':' so POSIX classes like [[:alpha:]] pass.
+WIKILINK_RE = re.compile(r"\[\[(?!:)([^\[\]\n]*)\]\]")
+
+
+@check("wikilinks", "[[wikilinks]] are not allowed; use relative Markdown links", default=False)
+def check_wikilinks(ctx: Context):
+    for path in ctx.files:
+        for num, line in prose_lines(ctx.read(path).splitlines()):
+            for m in WIKILINK_RE.finditer(line):
+                yield Finding(ctx.rel(path), num, "wikilinks",
+                              "wikilink [[{}]] not allowed, use a relative Markdown link".format(m.group(1)))
