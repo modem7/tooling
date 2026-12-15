@@ -44,6 +44,13 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Test: `docker build -t tooling-diagram-render:dev diagram-render && diagram-render/smoke-test.sh tooling-diagram-render:dev`.
 - `diagram-render/examples/` is fictional only.
 
+## pin-check (`pin-check/`)
+
+- Python standard library only; one script, `pin-check/pin_check.py`. Read-only on the mounted repo. The checks and their limits are in its README; change the README when you change a check.
+- The network is optional: `tooling-images` runs only with `GH_TOKEN` set and no `--offline`. The token is never printed, passed as a flag or stored. Never run it against the real API in tests; the smoke test uses a fake server on localhost with a dummy token.
+- Test: `docker build -t tooling-pin-check:dev pin-check && pin-check/smoke-test.sh tooling-pin-check:dev` (needs host `python3`).
+- `pin-check/examples/` is fictional only. You may run the image against private repos to see it work, but report counts only.
+
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.

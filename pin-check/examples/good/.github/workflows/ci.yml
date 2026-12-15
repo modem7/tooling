@@ -1,0 +1,14 @@
+name: ci
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: example-org/checkout-action@0123456789abcdef0123456789abcdef01234567 # v1.2.3
+      - uses: ./.github/actions/local
+      - name: Install
+        run: |
+          pip install --no-cache-dir -r requirements.txt
+          pip install widgetlib==1.2.3
+          npm install --global example-cli@2.0.1
+          npm ci

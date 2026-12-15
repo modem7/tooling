@@ -1,0 +1,8 @@
+name: ci
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # pin-check: ignore
+      - uses: example-org/checkout-action@v4
