@@ -1,0 +1,24 @@
+#!/bin/sh
+# Stub `gh` for the smoke test. Never talks to the network.
+# State lives in $STUB_DIR: head (PR head sha), runs.N.json (the Nth check-runs
+# read; the last file repeats), status.json (optional), calls (argv log).
+d=${STUB_DIR:?}
+echo "$*" >>"$d/calls"
+case "$1 $2" in
+  "auth token") [ -z "${STUB_NOAUTH:-}" ]; exit ;;
+  "event listen")
+    [ "${3:-}" = "--help" ] && { [ "${STUB_EVENTS:-1}" = 1 ]; exit; }
+    exit "${STUB_EVENT_RC:-0}" ;;
+  "pr view") cat "$d/head"; exit ;;
+  "api repos/"*)
+    [ -z "${STUB_API_FAIL:-}" ] || { echo "stub: HTTP 500" >&2; exit 1; }
+    case "$2" in
+      */check-runs*)
+        n=$(cat "$d/n" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" >"$d/n"
+        f="$d/runs.$n.json"; [ -f "$f" ] || f=$(ls "$d"/runs.*.json | sort -t. -k2 -n | tail -1)
+        cat "$f" ;;
+      */status) cat "$d/status.json" 2>/dev/null || echo '{"statuses":[]}' ;;
+    esac
+    exit ;;
+esac
+echo "stub gh: unexpected: $*" >&2; exit 99
