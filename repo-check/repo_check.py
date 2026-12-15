@@ -252,9 +252,13 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError:
         return die(f"--today must be YYYY-MM-DD, got {a.today!r}")
     root = Path(a.path)
-    if not root.is_dir():
-        return die(f"not a directory: {a.path}")
-    root = root.resolve()
+    try:
+        if not root.is_dir():
+            return die(f"not a directory: {a.path}")
+        root = root.resolve()
+        next(root.iterdir(), None)
+    except OSError as e:
+        return die(f"cannot read {a.path}: {e.strerror or e}")
     try:
         rules = json.loads(Path(a.rules or DEFAULT_RULES).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as e:
@@ -275,6 +279,8 @@ def main(argv: list[str] | None = None) -> int:
             skipped = e  # keep what was found before the check had to stop
         except KeyError as e:
             return die(f"rules file lacks {e} needed by check {n!r}")
+        except OSError as e:
+            return die(f"cannot read {e.filename or 'the repo'}: {e.strerror or e}")
         findings += got
         status[n] = "fail" if any(f.level == "error" for f in got) else ("warn" if got else "ok")
         if skipped:

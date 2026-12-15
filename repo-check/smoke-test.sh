@@ -70,6 +70,10 @@ for args in "--check nope" "--skip files,settings,gitignore,license,renovate,wak
 done
 rc=0; docker run --rm -v "$tmp:/work:ro" "$image" nonexistent >/dev/null 2>&1 || rc=$?
 [ "$rc" -eq 2 ] || fail "missing path should exit 2, got $rc"
+# A mount this user cannot read is a usage/setup error, not a crash.
+mkdir -m 0700 "$tmp/private"; touch "$tmp/private/x"
+rc=0; docker run --rm --user 4242:4242 -v "$tmp/private:/work:ro" "$image" >"$tmp/out" 2>&1 || rc=$?
+[ "$rc" -eq 2 ] && ! grep -q Traceback "$tmp/out" || { cat "$tmp/out" >&2; fail "unreadable mount should exit 2 without a traceback (rc=$rc)"; }
 
 # CRLF committed without an eol=crlf rule is flagged; a .bat file with a rule is not.
 repo="$tmp/repo"
