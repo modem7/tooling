@@ -10,6 +10,7 @@ Small, self-contained tools and Docker images I use across my other projects. Ea
 | Tool | What it does | Image |
 | --- | --- | --- |
 | [md2pdf](md2pdf/) | Turns Markdown into PDF, with a theme that matches [cv-template](https://github.com/modem7/cv-template) | `ghcr.io/modem7/tooling-md2pdf` |
+| [cv-lint](cv-lint/) | Checks CVs, cover letters and other prose Markdown for em dashes, inconsistent full stops, untagged bullets and similar | `ghcr.io/modem7/tooling-cv-lint` |
 
 More will be added here as they appear.
 
