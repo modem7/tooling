@@ -1,0 +1,3 @@
+# Fictional allowlist: IP, CIDR, or `IP-or-CIDR path-glob`.
+# Placeholder vendor address, only allowed in the setup guide.
+55.66.77.88 guides/setup.md
