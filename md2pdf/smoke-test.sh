@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Build checks for the image: usage scripts/smoke-test.sh [image]
+# Build checks for the image: usage md2pdf/smoke-test.sh [image]
 set -euo pipefail
 
 image="${1:-tooling:dev}"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 chmod 0777 "$out"
-here="$(cd "$(dirname "$0")/.." && pwd)"
+here="$(cd "$(dirname "$0")" && pwd)"
 run() { docker run --rm -v "$here/examples:/work:ro" -v "$out:/out" "$image" "$@"; }
 
 run --theme cv --max-pages 2 cv.md -o /out
