@@ -72,7 +72,8 @@ def excluded(rel_path: str, patterns: Iterable[str]) -> bool:
 def find_markdown(paths: Iterable[str], cwd: str, exclude: Iterable[str]) -> List[str]:
     """Expand files and directories into sorted absolute .md paths.
 
-    Dot-directories and node_modules are skipped while walking. A file named
+    Dot-directories and node_modules are skipped while walking, and symlinked
+    files that resolve outside the walked directory are ignored. A file named
     explicitly is always taken (unless excluded).
     """
     exclude = list(exclude)
@@ -82,13 +83,19 @@ def find_markdown(paths: Iterable[str], cwd: str, exclude: Iterable[str]) -> Lis
         if os.path.isfile(full):
             found.add(full)
         elif os.path.isdir(full):
+            root_real = os.path.realpath(full)
             for dirpath, dirnames, filenames in os.walk(full):
                 dirnames[:] = sorted(
                     d for d in dirnames if not d.startswith(".") and d not in SKIP_DIRS
                 )
                 for name in filenames:
-                    if name.lower().endswith(".md"):
-                        found.add(os.path.join(dirpath, name))
+                    f = os.path.join(dirpath, name)
+                    if not name.lower().endswith(".md"):
+                        continue
+                    # A symlink leading outside the walked tree is not read.
+                    if os.path.commonpath([root_real, os.path.realpath(f)]) != root_real:
+                        continue
+                    found.add(f)
         else:
             raise FileNotFoundError(p)
     rel = lambda f: os.path.relpath(f, cwd).replace(os.sep, "/")

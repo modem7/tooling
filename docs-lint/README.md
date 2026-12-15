@@ -18,7 +18,7 @@ docker run --rm -v "$PWD:/work:ro" ghcr.io/modem7/tooling-docs-lint --check fres
 docs-lint [options] [PATH ...]
 ```
 
-`PATH` is a file or directory (default: the current directory, `/work`). Dot-directories and `node_modules` are skipped while walking. Paths in the report are relative to `/work`.
+`PATH` is a file or directory (default: the current directory, `/work`). Dot-directories and `node_modules` are skipped while walking, and symlinks that point outside the walked directory are ignored. Paths in the report are relative to `/work`.
 
 Exit status: `0` clean, `1` a check found a problem, `2` usage or setup error (or every selected check was skipped).
 

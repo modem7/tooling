@@ -30,9 +30,11 @@ good="$here/examples/good"
 bad="$here/examples/bad"
 
 # Clean fixtures pass, with and without JSON.
+mkdir "$tmp/sym"; cp -r "$good/." "$tmp/sym/"; ln -s /etc/passwd "$tmp/sym/leak.md"
+expect_pass "$tmp/sym"   # symlink out of the tree is ignored
 expect_pass "$good"
 expect_pass "$good" --check links,empty,ips,macs
-lint "$good" --json | grep -q '"ok": true' || fail "--json did not report ok"
+lint "$good" --json >"$tmp/out"; grep -q '"ok": true' "$tmp/out" || fail "--json did not report ok"
 
 # Each bad fixture fails with a readable file:line message.
 expect_fail "$bad/broken-link"   "index.md:3: [links] broken link: nowhere.md"
