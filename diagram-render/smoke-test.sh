@@ -33,6 +33,11 @@ cmp -s "$out/a/flow.png" "$out/s1/flow.png" && fail "--scale had no effect"
 run --format svg --theme dark --background '#101418' flow.mmd -o /out/dark
 grep -q '#101418' "$out/dark/flow.svg" || fail "--background not applied"
 
+# HTML may load files (control.html is a missing file: a blocked one looks the same) from its own folder, but not from outside it.
+run --format png sub/inside.html sub/up.html sub/control.html -o /out/files
+cmp -s "$out/files/up.png" "$out/files/control.png" || fail "HTML loaded a file from outside its folder"
+cmp -s "$out/files/inside.png" "$out/files/up.png" && fail "HTML could not load a file from its own folder"
+
 # --check passes on good input and writes nothing.
 run --check flow.mmd sequence.mmd box.html shapes.svg
 [ "$(status run --check flow.mmd -o /out/x)" = 2 ] || fail "--check with -o should be a usage error"

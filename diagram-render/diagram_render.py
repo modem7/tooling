@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+from urllib.parse import unquote, urlparse
 from pathlib import Path
 
 HOME = Path(os.environ.get("DIAGRAM_RENDER_HOME", Path(__file__).resolve().parent))
@@ -165,13 +166,20 @@ def background_css(bg):
     return bg
 
 
-def block_network(ctx):
-    """Nothing is fetched at render time: only file:, data: and about: load."""
+def block_network(ctx, root):
+    """Nothing is fetched at render time. data:, about: and blob: load; file: loads
+    only below root[0] (the folder of the HTML or SVG being rendered), so an input
+    cannot pull in other files from the container. Everything else is aborted."""
     def handler(route):
-        if route.request.url.split(":", 1)[0] in ("file", "data", "about", "blob"):
-            route.continue_()
-        else:
-            route.abort()
+        url = route.request.url
+        scheme = url.split(":", 1)[0]
+        if scheme in ("data", "about", "blob"):
+            return route.continue_()
+        if scheme == "file" and root[0] is not None:
+            path = Path(unquote(urlparse(url).path)).resolve()
+            if path == root[0] or root[0] in path.parents:
+                return route.continue_()
+        return route.abort()
     ctx.route("**/*", handler)
 
 
@@ -286,20 +294,23 @@ def main(argv=None):
         # only local content, and network access is blocked in every context.
         browser = pw.chromium.launch(args=["--no-sandbox", "--font-render-hinting=none"])
 
-        def make_ctx(scale, js, width=args.width):
+        def make_ctx(scale, js, root, width=args.width):
             ctx = browser.new_context(java_script_enabled=js, device_scale_factor=scale,
                                       viewport={"width": width, "height": 800},
                                       reduced_motion="reduce")
-            block_network(ctx)
+            block_network(ctx, root)
             return ctx
 
         # JavaScript is ON only here, for the page that runs the bundled Mermaid
         # and is given nothing but the diagram text. HTML and SVG inputs are
         # opened in a separate context with JavaScript OFF, as in md2pdf.
-        mctx = make_ctx(1, True)
-        hctx = make_ctx(args.scale, False)
+        mroot = [None]  # Mermaid never needs a file: URL
+        mctx = make_ctx(1, True, mroot)
+        hroot = [None]
+        hctx = make_ctx(args.scale, False, hroot)
         mpage = None
         for src, kind, dests in plan:
+            hroot[0] = src.resolve().parent
             try:
                 if kind == "mermaid":
                     if mpage is None:
