@@ -1,0 +1,9 @@
+name: Assign
+on:
+  issues:
+    types: [opened]
+jobs:
+  assign:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo assign

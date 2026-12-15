@@ -3,9 +3,9 @@
 import datetime
 import math
 import os
-import subprocess
 
 from .core import Context, Finding, Skipped, check
+from .gitutil import run_git
 
 DAYS_PER_MONTH = 30.4375
 SENTINEL = "\x01"
@@ -16,17 +16,9 @@ class GitError(Exception):
 
 
 def git(repo, *args):
-    """Run git against `repo` and return stdout.
-
-    `safe.directory` is set for this one repository on the command line
-    (git honours it there), so a mount owned by another user works without
-    touching the global git config or trusting any other path.
-    """
-    cmd = ["git", "-c", "safe.directory=" + repo, "-C", repo,
-           "-c", "core.quotePath=false", "-c", "log.showSignature=false", *args]
+    """Run git in `repo` and return stdout (see gitutil.run_git)."""
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True,
-                              encoding="utf-8", check=False)
+        proc = run_git(repo, *args)
     except OSError as exc:
         raise GitError("cannot run git: {}".format(exc))
     if proc.returncode != 0:

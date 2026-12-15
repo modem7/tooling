@@ -29,12 +29,13 @@ Exit status: `0` clean, `1` a check found a problem, `2` usage or setup error (o
 | `links` | on | Relative links and images to files that do not exist, and `#anchor` fragments on `.md` targets (including same-file links) that match no heading (GitHub-style slugs, repeated headings get `-1`, `-2`). Inline and reference-style links. Links in code blocks and code spans, external URLs and `/root-relative` paths are not checked. |
 | `empty` | on | Empty files, and files holding only a title. |
 | `ips` | on | Public-looking IPv4 addresses. Never flagged: documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`), private, loopback, link-local, CGNAT and multicast ranges, netmasks, and a few well-known public DNS resolvers. |
+| `wikilinks` | off | `[[wikilinks]]`, for repos that want relative Markdown links instead. POSIX classes such as `[[:alpha:]]` and anything in code are ignored. |
 | `macs` | off | MAC addresses (`aa:bb:cc:dd:ee:ff` or with `-`). Allowed: all-zero, broadcast and the documentation range `00:00:5e:00:53:xx`. |
 | `freshness` | off | Files whose last git commit is older than `--months` (default 12). Needs full history. |
 
 Select with `--check links,ips` (repeatable) and drop with `--skip ips`. `--exclude GLOB` removes files from every check.
 
-Only Markdown (`*.md`) files are scanned, by every check.
+Every check scans Markdown (`*.md`) files only, except that `ips --ip-all-files` scans every text file under `PATH`: the tracked files when it is a git repository (dot-directories such as `.github/` included), otherwise everything except `.git` and `node_modules`. Binary files are skipped. Use `--exclude` for files that should never be scanned, for example `--exclude 'site/static/*'`.
 
 ### Allowing an address
 
@@ -81,7 +82,7 @@ The smoke test runs the clean sample in `examples/good/` (must pass) and each tr
 
 ## Limits
 
-- Markdown files only; `ips` does not scan YAML, config or source files.
+- `ips` scans only Markdown unless `--ip-all-files` is given.
 - IPv4 only; no IPv6.
 - HTML `<a href>` links and setext (`===`) headings are not understood.
 - Link text spanning lines is not matched.

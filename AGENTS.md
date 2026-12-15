@@ -10,6 +10,13 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Test: `docker build -t tooling:dev md2pdf && md2pdf/smoke-test.sh tooling:dev`.
 - Never add personal data to `md2pdf/examples/`; every name and number there is fictional.
 
+## pdfcheck (`pdfcheck/`)
+
+- PDF layout checker: poppler plus Python on a slim base, no browser. One script, `pdfcheck/pdfcheck.py`; it only reads the PDFs.
+- The heuristics are documented in its README with their limits; change the README when you change a heuristic.
+- `pdfcheck/fixtures.py` writes the fictional test PDFs (stdlib only, Courier). Never test against real documents, and never commit a PDF made from personal data.
+- Test: `docker build -t tooling-pdfcheck:dev pdfcheck && pdfcheck/smoke-test.sh tooling-pdfcheck:dev`.
+
 ## docs-lint (`docs-lint/`)
 
 - Python standard library only; package in `docs-lint/docs_lint/`. Each check is a registered function (see its README), so new checks are a new module plus one import in `checks.py`.
@@ -22,6 +29,12 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Bash plus `gh` and `jq`. **Agents must not run it to poll CI**: it is for the user's terminal and for pipelines. Auto-fix and the desktop app deliver CI events; read checks once with `gh pr checks`.
 - Token from `GH_TOKEN` in the environment only: never a flag, never printed, never in the image or the tests.
 - Test: `docker build -t tooling-wait-ci:dev wait-ci && wait-ci/smoke-test.sh tooling-wait-ci:dev`. It uses the stub `wait-ci/tests/gh` and needs no network or token; it takes about a minute.
+## repo-check (`repo-check/`)
+
+- Python plus PyYAML; the standard lives in `repo-check/rules.json`, not in code. When `modem7/DefaultRepo` changes, update that file and the fixtures in `repo-check/examples/`.
+- Read-only on the mounted repo; git runs with `safe.directory` for that repo only, on the command line.
+- Test: `docker build -t tooling-repo-check:dev repo-check && repo-check/smoke-test.sh tooling-repo-check:dev`.
+- `repo-check/examples/` is fictional only. You may run the image against the private repos to see it work, but report counts only.
 
 ## Repo
 
