@@ -44,6 +44,15 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Test: `docker build -t tooling-diagram-render:dev diagram-render && diagram-render/smoke-test.sh tooling-diagram-render:dev`.
 - `diagram-render/examples/` is fictional only.
 
+## link-rot (`link-rot/`)
+
+- Python standard library only; one script, `link-rot/link_rot.py`. External `http(s)` links only: relative links and anchors stay in `docs-lint`.
+- The SSRF guard (resolve, refuse non-global addresses on every hop, connect to the vetted address) must stay. `--test-allow-addr` is for the smoke test only; never use it elsewhere or document it as a user option.
+- Never send cookies or credentials, never read proxy variables, never write inside the mount (the cache is opt-in).
+- The smoke test needs no external network: `link-rot/tests/server.py` runs in a container and the checks share its loopback. Test data is fictional (`127.0.0.1`, `.test`, `.invalid`, `example.com`).
+- You may run the image read-only against private repos to see it work, with `--cache` and the default rate limit, and report counts only.
+- Test: `docker build -t tooling-link-rot:dev link-rot && link-rot/smoke-test.sh tooling-link-rot:dev`.
+
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.
