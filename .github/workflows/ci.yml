@@ -9,8 +9,27 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
+  tools:
+    # Every folder with a Dockerfile is a tool with its own image.
     runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.find.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Find tools
+        id: find
+        run: |
+          list=$(for d in */; do d="${d%/}"; [ -f "$d/Dockerfile" ] && echo "$d"; done | jq -R . | jq -sc .)
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
+  build-and-test:
+    needs: tools
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: ${{ fromJson(needs.tools.outputs.list) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -19,9 +38,12 @@ jobs:
       - name: Build image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: md2pdf
+          context: ${{ matrix.tool }}
           load: true
-          tags: tooling:ci
+          tags: tooling-${{ matrix.tool }}:ci
 
-      - name: Smoke test the examples
-        run: md2pdf/smoke-test.sh tooling:ci
+      - name: Smoke test
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          "./$TOOL/smoke-test.sh" "tooling-$TOOL:ci"

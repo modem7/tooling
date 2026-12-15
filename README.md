@@ -15,7 +15,7 @@ More will be added here as they appear.
 
 ## Adding a tool
 
-Give each tool its own folder with a `README.md` covering what it is, how to run it and how to test it, then add a row to the table above. A tool that ships as an image has its own `Dockerfile` in that folder and a smoke test that CI runs.
+Give each tool its own folder with a `README.md` covering what it is, how to run it and how to test it, then add a row to the table above. A tool that ships as an image has its own `Dockerfile` and a `smoke-test.sh` (taking the image name) in that folder; CI finds it by the `Dockerfile` and builds and tests it. Release it with a `<tool>-v<version>` tag, which publishes `ghcr.io/modem7/tooling-<tool>`.
 
 ## Licence
 
