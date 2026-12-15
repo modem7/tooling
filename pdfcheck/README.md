@@ -60,7 +60,7 @@ Running headers, footers and page numbers are ignored: text in the top or bottom
 
 ## How it works, and where it is wrong
 
-A PDF holds positioned text, not paragraphs, so the checker rebuilds them. `pdftohtml -xml` gives every text run with its position, size and whether it is bold. Runs on one baseline form a line. Lines whose spacing is under 1.75 times the font size, with the same size and weight, form a paragraph. The body size is the one with the most characters.
+A PDF holds positioned text, not paragraphs, so the checker rebuilds them. `pdftohtml -xml` gives every text run with its position, size and whether it is bold. Runs on one baseline form a line. Lines whose spacing is under 1.75 times the font size, with the same size and weight, form a paragraph. The body size is the one with the most characters, not counting monospace text when the document also has proportional text (that is code, which is never a heading and never carries a paragraph on). A line that starts where a table column starts on the page is a table cell, not prose.
 
 - **Heading**: a paragraph of at most two lines and sixteen words that is larger than the body text by at least 1pt, or bold, or in capitals. Bold or capitals do not count if the text ends in a full stop, comma or similar.
 - **Carries on**: the next page's first line is not a bullet, a heading or a different size, and either starts in lower case, or the line before it does not end a sentence (`. ! ? … :`), or the line before it runs to within 10% of the body's right margin.

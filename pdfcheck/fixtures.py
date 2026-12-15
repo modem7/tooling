@@ -7,6 +7,8 @@ Text is Courier, so every glyph has the same width and the lines wrap the same
 way on every machine. Each page is a list of blocks:
   ("h", text)        heading, bold 16pt
   ("p", [lines])     paragraph, 11pt, one string per line
+  ("pp", [lines])    proportional (Helvetica) paragraph, 11pt
+  ("code", [lines])  code, Courier 9pt, tightly spaced
   ("to", y)          move down to y points from the top, to put the next block at the foot
 """
 import sys
@@ -47,6 +49,16 @@ def page_stream(blocks, no, total):
         elif kind == "h":
             ops.append(f"BT /F2 {HEAD} Tf {MARGIN} {H - y} Td ({esc(val)}) Tj ET")
             y += HLEAD + GAP
+        elif kind == "pp":
+            for ln in val:
+                ops.append(f"BT /F3 {BODY} Tf {MARGIN} {H - y} Td ({esc(ln)}) Tj ET")
+                y += LEAD
+            y += GAP
+        elif kind == "code":
+            for ln in val:
+                ops.append(f"BT /F1 9 Tf {MARGIN} {H - y} Td ({esc(ln)}) Tj ET")
+                y += 11
+            y += GAP
         else:
             for ln in val:
                 ops.append(f"BT /F1 {BODY} Tf {MARGIN} {H - y} Td ({esc(ln)}) Tj ET")
@@ -60,14 +72,15 @@ def page_stream(blocks, no, total):
 def write_pdf(path, pages):
     objs = [b"<< /Type /Catalog /Pages 2 0 R >>", None,
             b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
-            b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>"]
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
     kids = []
     for i, blocks in enumerate(pages, 1):
         data = page_stream(blocks, i, len(pages))
         objs.append(f"<< /Length {len(data)} >>\nstream\n".encode() + data + b"\nendstream")
         content = len(objs)
         objs.append((f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {W} {H}] /Contents {content} 0 R "
-                     "/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>").encode())
+                     "/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> >>").encode())
         kids.append(f"{len(objs)} 0 R")
     objs[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>".encode()
     out, offs = bytearray(b"%PDF-1.4\n"), []
@@ -112,6 +125,14 @@ def build(out):
     write_pdf(out / "widow.pdf", [
         full_page(1) + [("to", 740), ("p", lines(3, 2, end=","))],
         [("p", ["and what remains open."]), ("p", lines(5, 8)), ("p", lines(5, 3))],
+    ])
+    # Mostly code, with prose a point larger than the code. A two-line paragraph
+    # ends page 1 and a code block opens page 2; none of that is a heading.
+    code = [f"    curl -s https://example.test/v1/items/{i} -H 'accept: json'" for i in range(60)]
+    write_pdf(out / "code-after-prose.pdf", [
+        [("pp", ["Items are listed below, one request each."]), ("code", code[:40]),
+         ("to", 770), ("pp", ["Required headers are listed in the next block,", "and every request needs both of them."])],
+        [("code", code[40:]), ("pp", ["That is every request the sheet needs."])],
     ])
     # A single line spills onto a second page.
     write_pdf(out / "sparse.pdf", [full_page(1), [("p", lines(1, 3))]])

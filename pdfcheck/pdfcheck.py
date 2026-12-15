@@ -25,6 +25,7 @@ TIMEOUT = 120
 
 BULLET = re.compile(r"^(?:[•◦▪‣·●○■□▶►–—*-]|\(?\d{1,3}[.)]|\(?[a-zA-Z][.)])\s")
 PAGE_NO = re.compile(r"^(?:page\s+)?[-–]?\s*\d+\s*(?:(?:/|of|-)\s*\d+)?\s*[-–]?$", re.I)
+MONO = re.compile(r"mono|courier|consolas|menlo|code|typewriter", re.I)
 XML_BAD = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
@@ -61,17 +62,20 @@ class Row:
 
     def __init__(self, els: list[dict]):
         els = sorted(els, key=lambda e: e["left"])
-        main = max(els, key=lambda e: len(e["text"]))
+        # Inline code in a line of prose must not make it look like code.
+        main = max([e for e in els if not e["mono"]] or els, key=lambda e: len(e["text"]))
         self.top = min(e["top"] for e in els)
         self.bottom = max(e["top"] + e["height"] for e in els)
         self.left = els[0]["left"]
         self.right = max(e["left"] + e["width"] for e in els)
         self.size = main["size"]
+        self.mono = all(e["mono"] for e in els)
         self.bold = all(e["bold"] for e in els)
         self.text = " ".join(e["text"] for e in els)
         self.height = self.bottom - self.top
         # Runs far apart on one line are table cells or columns, not prose.
-        self.wide = any(b["left"] - (a["left"] + a["width"]) > 2.5 * self.size
+        self.lefts = [e["left"] for e in els]
+        self.wide = any(b["left"] - (a["left"] + a["width"]) > 1.5 * self.size
                         for a, b in zip(els, els[1:]))
 
 
@@ -95,7 +99,8 @@ def read_pages(path: str, n: int) -> list[dict]:
     except ET.ParseError as e:
         raise PdfError(f"could not read the text layout ({e})") from None
     # A font is declared once, on the first page that uses it.
-    fonts = {f.get("id"): float(f.get("size", 0)) for f in root.iter("fontspec")}
+    fonts = {f.get("id"): (float(f.get("size", 0)), bool(MONO.search(f.get("family", ""))))
+             for f in root.iter("fontspec")}
     pages = []
     for page in root.iter("page"):
         els = []
@@ -105,9 +110,10 @@ def read_pages(path: str, n: int) -> list[dict]:
                 continue
             kids = [k for k in t if k.tag == "b"]
             bold = bool(kids) and not (t.text or "").strip() and all(not (k.tail or "").strip() for k in t)
+            size, mono = fonts.get(t.get("font"), (0.0, False))
             els.append({"top": float(t.get("top")), "left": float(t.get("left")),
                         "width": float(t.get("width")), "height": float(t.get("height")),
-                        "size": fonts.get(t.get("font"), 0.0), "bold": bold, "text": text})
+                        "size": size, "mono": mono, "bold": bold, "text": text})
         pages.append({"width": float(page.get("width")), "height": float(page.get("height")), "els": els})
     if len(pages) != n:
         raise PdfError(f"pdfinfo reports {n} pages but the layout has {len(pages)}")
@@ -129,6 +135,14 @@ def to_rows(els: list[dict]) -> list[Row]:
             rows.append([e])
             bounds.append((e["top"], e["top"] + e["height"]))
     return [Row(r) for r in rows]
+
+
+def mark_cells(rows: list[Row]) -> None:
+    """A line that starts where a table column starts on this page is a cell, not prose."""
+    cols = [x for r in rows if r.wide for x in r.lefts[1:]]
+    for r in rows:
+        if not r.wide and any(abs(r.left - x) <= 3 for x in cols):
+            r.wide = True
 
 
 def furniture(pages_rows: list[list[Row]], heights: list[float]) -> list[list[Row]]:
@@ -175,17 +189,23 @@ class Doc:
 
     def __init__(self, pages: list[dict]):
         rows = [to_rows(p["els"]) for p in pages]
+        for rs in rows:
+            mark_cells(rs)
         self.height = [p["height"] for p in pages]
         self.rows = furniture(rows, self.height)
         self.paras = [to_paras(r) for r in self.rows]
         allrows = [r for rs in self.rows for r in rs if not r.wide]
+        # Monospace text is code when the document also has proportional text: it
+        # must not set the body size, and it is never a heading.
+        self.code = any(not r.mono for r in allrows)
         sizes = Counter()
         for r in allrows:
-            sizes[r.size] += len(r.text)
+            if not (self.code and r.mono):
+                sizes[r.size] += len(r.text)
         self.body = sizes.most_common(1)[0][0] if sizes else 0.0
         # Wrapped lines run to the right margin; measure it from the lines that wrap.
         wrapped = [r for ps in self.paras for p in ps if not p.table for r in p.rows[:-1]
-                   if abs(r.size - self.body) < 1]
+                   if abs(r.size - self.body) < 1 and not (self.code and r.mono)]
         self.text_right = None
         self.text_left = None
         if len(wrapped) >= 3:
@@ -197,9 +217,11 @@ class Doc:
         if p.table or len(p.rows) > 2 or len(p.text.split()) > 16:
             return False
         r = p.rows[0]
+        if self.code and r.mono:
+            return False
         ends = re.sub(r"[\"')\]”’]+$", "", p.text)[-1:]
         letters = [c for c in p.text if c.isalpha()]
-        if self.body and r.size >= self.body + 1:
+        if self.body and r.size >= self.body + 1 and ends != ".":
             return True
         if r.bold and ends not in ".!?,;" and len(p.text.split()) <= 12:
             return True
@@ -211,6 +233,8 @@ class Doc:
             return False
         t, h = tail.rows[-1], head.rows[0]
         if BULLET.match(h.text) or abs(h.size - t.size) >= 1 or h.bold != t.bold:
+            return False
+        if self.code and h.mono != t.mono:
             return False
         first = next((c for c in h.text if c.isalpha()), "")
         if first.islower():
