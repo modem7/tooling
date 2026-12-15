@@ -10,6 +10,13 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Test: `docker build -t tooling:dev md2pdf && md2pdf/smoke-test.sh tooling:dev`.
 - Never add personal data to `md2pdf/examples/`; every name and number there is fictional.
 
+## docs-lint (`docs-lint/`)
+
+- Python standard library only; package in `docs-lint/docs_lint/`. Each check is a registered function (see its README), so new checks are a new module plus one import in `checks.py`.
+- Read-only on the mounted repo. Freshness uses `git -c safe.directory=<repo>` for that repo only; never set it globally or to `*`.
+- Test: `docker build -t tooling-docs-lint:dev docs-lint && docs-lint/smoke-test.sh tooling-docs-lint:dev`.
+- `docs-lint/examples/` is fictional only. Never copy content from `homelab-docs` or another private repo into it.
+
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.
