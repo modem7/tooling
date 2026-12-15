@@ -13,6 +13,7 @@ docker run --rm --entrypoint python3 -v "$out:/out" "$image" /opt/pdfcheck/fixtu
 
 # A clean PDF passes, with and without page limits it meets.
 run good.pdf >/dev/null || { echo "FAIL: good.pdf should pass" >&2; exit 1; }
+run code-after-prose.pdf >/dev/null || { echo "FAIL: prose before a code block is not a heading" >&2; exit 1; }
 run --max-pages 2 --min-pages 2 good.pdf >/dev/null || { echo "FAIL: good.pdf is 2 pages" >&2; exit 1; }
 
 # Each bad PDF fails with exactly the check it was built for.
