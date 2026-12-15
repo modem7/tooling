@@ -2,8 +2,13 @@
 
 [![ci](https://github.com/modem7/tooling/actions/workflows/ci.yml/badge.svg)](https://github.com/modem7/tooling/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Built with Claude](https://img.shields.io/badge/built%20with-Claude-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 
 Small, self-contained tools and Docker images I use across my other projects. Each tool does one job, runs from a container, and needs nothing installed except Docker.
+
+## AI assistance
+
+A lot of the tooling in this repo is vibe coded: written with [Claude Code](https://claude.com/claude-code) from my prompts, with me steering and reviewing rather than writing every line by hand. Each tool has a smoke test that CI runs, but treat the code accordingly: read it before you trust it with anything important, and check the output of any tool you rely on.
 
 ## Tools
 
@@ -11,6 +16,7 @@ Small, self-contained tools and Docker images I use across my other projects. Ea
 | --- | --- | --- |
 | [md2pdf](md2pdf/) | Turns Markdown into PDF, with a theme that matches [cv-template](https://github.com/modem7/cv-template) | `ghcr.io/modem7/tooling-md2pdf` |
 | [cv-lint](cv-lint/) | Checks CVs, cover letters and other prose Markdown for em dashes, inconsistent full stops, untagged bullets and similar | `ghcr.io/modem7/tooling-cv-lint` |
+| [docs-lint](docs-lint/) | Read-only Markdown checks: relative links and anchors, empty files, public IPs, MACs, stale files | `ghcr.io/modem7/tooling-docs-lint` |
 
 More will be added here as they appear.
 
