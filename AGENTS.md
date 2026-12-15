@@ -17,6 +17,12 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Test: `docker build -t tooling-docs-lint:dev docs-lint && docs-lint/smoke-test.sh tooling-docs-lint:dev`.
 - `docs-lint/examples/` is fictional only. Never copy content from `homelab-docs` or another private repo into it.
 
+## wait-ci (`wait-ci/`)
+
+- Bash plus `gh` and `jq`. **Agents must not run it to poll CI**: it is for the user's terminal and for pipelines. Auto-fix and the desktop app deliver CI events; read checks once with `gh pr checks`.
+- Token from `GH_TOKEN` in the environment only: never a flag, never printed, never in the image or the tests.
+- Test: `docker build -t tooling-wait-ci:dev wait-ci && wait-ci/smoke-test.sh tooling-wait-ci:dev`. It uses the stub `wait-ci/tests/gh` and needs no network or token; it takes about a minute.
+
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.
