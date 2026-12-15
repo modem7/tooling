@@ -1,0 +1,5 @@
+services:
+  app:
+    image: registry.example.test/team/app
+  db:
+    image: "registry.example.test/team/db:latest"

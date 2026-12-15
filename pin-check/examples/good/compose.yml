@@ -1,0 +1,3 @@
+services:
+  app:
+    image: registry.example.test/team/app:1.4.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

@@ -1,0 +1,9 @@
+name: pdf
+on: [push]
+env:
+  TOOL_IMAGE: registry.example.test/team/tool
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker run --rm -v "$PWD:/work" registry.example.test/team/tool:latest --help

@@ -22,6 +22,7 @@ A lot of the tooling in this repo is vibe coded: written with [Claude Code](http
 | [wait-ci](wait-ci/) | Waits for a GitHub PR's or commit's checks to finish; exit 0 passed, 1 failed, 3 timeout. For your terminal and pipelines, not for agents | `ghcr.io/modem7/tooling-wait-ci` |
 | [repo-check](repo-check/) | Read-only check of a repo against the `DefaultRepo` baseline: starter files, `settings.yml`, `.gitignore`, licence year, Renovate preset | `ghcr.io/modem7/tooling-repo-check` |
 | [link-rot](link-rot/) | Finds dead and moved external links in Markdown files: redirects, unverifiable links, SSRF guard, result cache. The external half of `docs-lint` | `ghcr.io/modem7/tooling-link-rot` |
+| [pin-check](pin-check/) | Read-only check for unpinned, outdated or inconsistent version pins Renovate misses: actions without a SHA, `latest` images, stale `tooling-*` images, `pip`/`npm` installs without a version | `ghcr.io/modem7/tooling-pin-check` |
 
 More will be added here as they appear.
 

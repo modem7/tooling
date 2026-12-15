@@ -1,0 +1,9 @@
+name: pdfs
+on: [workflow_dispatch]
+env:
+  TOOLING_IMAGE: ghcr.io/modem7/tooling-md2pdf:9.9.9
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hello
