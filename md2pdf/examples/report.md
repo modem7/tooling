@@ -19,5 +19,5 @@ A short document that exercises the default theme.
 ## Commands
 
 ```bash
-docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling report.md
+docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling-md2pdf report.md
 ```

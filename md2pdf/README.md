@@ -5,7 +5,7 @@ Turns Markdown into PDF. Pandoc renders the Markdown to HTML and headless Chromi
 ## Quick start
 
 ```bash
-docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling:latest report.md
+docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling-md2pdf:latest report.md
 ```
 
 `report.pdf` appears next to `report.md`. If your user id is not 1000, add `--user "$(id -u):$(id -g)"` so the file is yours.
@@ -13,13 +13,13 @@ docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling:latest report.md
 On Windows PowerShell:
 
 ```powershell
-docker run --rm -v "${PWD}:/work" ghcr.io/modem7/tooling:latest report.md
+docker run --rm -v "${PWD}:/work" ghcr.io/modem7/tooling-md2pdf:latest report.md
 ```
 
 On Windows cmd:
 
 ```bat
-docker run --rm -v "%cd%:/work" ghcr.io/modem7/tooling:latest report.md
+docker run --rm -v "%cd%:/work" ghcr.io/modem7/tooling-md2pdf:latest report.md
 ```
 
 ## Usage
@@ -43,11 +43,11 @@ Each input is a Markdown file, or a folder whose `.md` files are all converted.
 Examples:
 
 ```bash
-docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling --theme cv --max-pages 2 cv.md -o out/
+docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling-md2pdf --theme cv --max-pages 2 cv.md -o out/
 ```
 
 ```bash
-docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling --page-numbers docs/ -o out/
+docker run --rm -v "$PWD:/work" ghcr.io/modem7/tooling-md2pdf --page-numbers docs/ -o out/
 ```
 
 ## Themes
@@ -73,7 +73,7 @@ docker build -t tooling:dev md2pdf
 md2pdf/smoke-test.sh tooling:dev
 ```
 
-CI builds the image from this folder and runs the smoke test on every pull request. Pushing a `v*` tag to the repo publishes `ghcr.io/modem7/tooling:<version>` and `:latest`.
+CI builds the image from this folder and runs the smoke test on every pull request. Pushing a `v*` tag to the repo publishes `ghcr.io/modem7/tooling-md2pdf:<version>` and `:latest`.
 
 ## Files
 

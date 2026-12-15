@@ -13,4 +13,4 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.
-- Releases are `v*` tags that publish `ghcr.io/modem7/tooling` from `md2pdf/`; ask before tagging. The image name is the repo name, so revisit it when a second image appears.
+- Releases are `v*` tags that publish `ghcr.io/modem7/tooling-md2pdf` from `md2pdf/`; ask before tagging. Each tool gets its own image named `tooling-<tool>`; when a second image appears, give the tags a per-tool prefix.

@@ -25,7 +25,7 @@ jobs:
         id: tags
         run: |
           version="${GITHUB_REF_NAME#v}"
-          echo "list=ghcr.io/modem7/tooling:${version},ghcr.io/modem7/tooling:latest" >> "$GITHUB_OUTPUT"
+          echo "list=ghcr.io/modem7/tooling-md2pdf:${version},ghcr.io/modem7/tooling-md2pdf:latest" >> "$GITHUB_OUTPUT"
 
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
