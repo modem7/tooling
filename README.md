@@ -21,6 +21,7 @@ A lot of the tooling in this repo is vibe coded: written with [Claude Code](http
 | [diagram-render](diagram-render/) | Renders Mermaid (also from Markdown), HTML and SVG diagrams to SVG and PNG, offline, with a `--check` mode for CI | `ghcr.io/modem7/tooling-diagram-render` |
 | [wait-ci](wait-ci/) | Waits for a GitHub PR's or commit's checks to finish; exit 0 passed, 1 failed, 3 timeout. For your terminal and pipelines, not for agents | `ghcr.io/modem7/tooling-wait-ci` |
 | [repo-check](repo-check/) | Read-only check of a repo against the `DefaultRepo` baseline: starter files, `settings.yml`, `.gitignore`, licence year, Renovate preset | `ghcr.io/modem7/tooling-repo-check` |
+| [pin-check](pin-check/) | Read-only check for unpinned, outdated or inconsistent version pins Renovate misses: actions without a SHA, `latest` images, stale `tooling-*` images, `pip`/`npm` installs without a version | `ghcr.io/modem7/tooling-pin-check` |
 
 More will be added here as they appear.
 

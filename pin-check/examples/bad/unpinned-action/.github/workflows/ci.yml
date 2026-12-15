@@ -1,0 +1,8 @@
+name: ci
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: example-org/checkout-action@v4
+      - uses: example-org/setup-action@89abcdef0123456789abcdef0123456789abcdef

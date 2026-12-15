@@ -1,0 +1,9 @@
+name: ci
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install widgetlib
+      - run: |
+          python3 -m pip install -q widgetlib==1.0.0 another-lib
