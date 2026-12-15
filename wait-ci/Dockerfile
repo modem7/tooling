@@ -22,8 +22,7 @@ RUN apt-get update \
  && grep " $f\$" "gh_${GH_VERSION}_checksums.txt" | sha256sum -c - \
  && tar -xzf "$f" \
  && install -m 0755 "gh_${GH_VERSION}_linux_${arch}/bin/gh" /usr/local/bin/gh \
- && rm -rf /tmp/gh_* \
- && apt-get purge -y --auto-remove curl
+ && rm -rf /tmp/gh_*
 
 COPY wait-ci.sh /usr/local/bin/wait-ci
 RUN chmod 0755 /usr/local/bin/wait-ci

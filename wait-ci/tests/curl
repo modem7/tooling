@@ -1,0 +1,17 @@
+#!/bin/sh
+# Stub `curl` for the smoke test: plays the GHCR token and manifest endpoints.
+# Never talks to the network. $STUB_DIR/reg/<ref> holds the manifest HTTP code
+# for that tag (default 200). Logs argv, and whether stdin config carried the
+# GitHub token, to $STUB_DIR/curl_calls.
+d=${STUB_DIR:?}
+echo "$*" >>"$d/curl_calls"
+for a; do url=$a; done
+cfg=""; case " $* " in *" -K "*) cfg=$(cat) ;; esac
+[ -z "$cfg" ] || echo "stdin-config: $cfg" | sed "s/anon-secret-token/<anon>/" >>"$d/curl_calls"
+case "$url" in
+  */token\?scope=*) [ -z "${STUB_TOKEN_FAIL:-}" ] || exit 22; printf '{"token":"anon-secret-token"}'; exit 0 ;;
+  */v2/*/manifests/*)
+    case "$cfg" in *"Bearer anon-secret-token"*) ;; *) printf 401; exit 0 ;; esac
+    ref=${url##*/}; printf '%s' "$(cat "$d/reg/$ref" 2>/dev/null || echo 200)"; exit 0 ;;
+esac
+echo "stub curl: unexpected: $*" >&2; exit 99
