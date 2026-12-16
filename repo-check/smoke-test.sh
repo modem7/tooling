@@ -44,17 +44,21 @@ expect_fail "$bad/settings-labels"     "has a 'labels:' block"
 expect_fail "$bad/settings-protection" "has a 'branches:' block"
 expect_fail "$bad/gitignore"           ".gitignore: [gitignore] missing line: .desloppify/"
 expect_fail "$bad/license-year"        "copyright year must be 2026"
-expect_fail "$bad/license-holder"      "expected 'Copyright (c) <year> modem7'"
+expect_fail "$bad/license-holder"      "expected 'Copyright (c) <year> Alex Lane (modem7)'"
 expect_fail "$bad/renovate"            "extends must include github>modem7/renovate-config"
 expect_fail "$bad/funding"             ".github/FUNDING.yml: [extras]"
 expect_fail "$bad/gitattributes"       "missing default rule"
 expect_fail "$bad/license-year"        '"check": "license"' --json
 
 # The licence year follows "today": a range ending in the current year and last year's date both behave.
-mkdir "$tmp/range"; cp -r "$good/." "$tmp/range/"; sed -i 's/2026 modem7/2020-2026 modem7/' "$tmp/range/LICENSE"
+mkdir "$tmp/range"; cp -r "$good/." "$tmp/range/"; sed -i 's/2026 Alex/2020-2026 Alex/' "$tmp/range/LICENSE"
 expect_pass "$tmp/range"
 expect_pass "$bad/license-year" --today 2022-03-01 --skip files   # 2022 is "current" on that date
 expect_fail "$tmp/range" "must be 2027" --today 2027-01-01
+
+# The older short holder name is still accepted.
+mkdir "$tmp/short"; cp -r "$good/." "$tmp/short/"; sed -i 's/Alex Lane (modem7)/modem7/' "$tmp/short/LICENSE"
+expect_pass "$tmp/short"
 
 # The wakatime mismatch is only a warning.
 expect_pass "$bad/wakatime"
