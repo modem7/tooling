@@ -30,7 +30,7 @@ Pass `--name` when you mount at `/work`: inside the container the folder is alwa
 | `files` | Missing baseline files: `.gitattributes`, `.editorconfig`, `.gitignore`, `.wakatime-project`, `LICENSE`, `CONTRIBUTING.md`, `renovate.json`, `.github/CODEOWNERS`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/` (non-empty), `.github/workflows/autoassign.yml`, `.github/settings.yml`. A `LICENCE.txt` or similar is named in the message. |
 | `settings` | `.github/settings.yml` whose first line is not `_extends: .github`, a `repository:` block missing any DefaultRepo key, `default_branch` not `master`, `delete_branch_on_merge` not `true`, a `labels:` block, or a `branches:` block (branch protection). |
 | `gitignore` | `.gitignore` without `.desloppify/`. |
-| `license` | `LICENSE` that is not the MIT text, or whose line is not `Copyright (c) <year> modem7` with the year equal to today's year or a range ending in it. |
+| `license` | `LICENSE` that is not the MIT text, or whose line is not `Copyright (c) <year> Alex Lane (modem7)` (the short `modem7` is also accepted) with the year equal to today's year or a range ending in it. |
 | `renovate` | `renovate.json` that does not extend `github>modem7/renovate-config` (extra presets are fine). |
 | `wakatime` | `.wakatime-project` that differs from the folder name. **Warning only**: printed, but exit stays `0`. |
 | `extras` | A copied `FUNDING.yml` (it is inherited from `modem7/.github`), or branch-protection config (`.github/rulesets/`, `.github/branch-protection.yml`). |
@@ -52,7 +52,7 @@ FAIL: 1 problem(s), 1 warning(s) (files, settings, ...)
 
 ## Updating the rules
 
-The standard is data, not a copy of DefaultRepo's files: [`rules.json`](rules.json) lists the required files, the `repository:` keys and their fixed values, forbidden keys and files, the `.gitignore` lines, the licence holder and the Renovate preset. When DefaultRepo changes (a new baseline file, a new settings key), edit that file and the matching bad fixture, nothing else. To try a rule change without rebuilding, mount a file and pass `--rules`:
+The standard is data, not a copy of DefaultRepo's files: [`rules.json`](rules.json) lists the required files, the `repository:` keys and their fixed values, forbidden keys and files, the `.gitignore` lines, the licence holders and the Renovate preset. When DefaultRepo changes (a new baseline file, a new settings key), edit that file and the matching bad fixture, nothing else. To try a rule change without rebuilding, mount a file and pass `--rules`:
 
 ```bash
 docker run --rm -v "$PWD:/work:ro" -v "$PWD/my-rules.json:/rules.json:ro" ghcr.io/modem7/tooling-repo-check --rules /rules.json

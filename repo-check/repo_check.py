@@ -133,9 +133,10 @@ def c_license(ctx: Ctx):
     for i, ln in enumerate(lines, 1):
         if ln.startswith("Copyright"):
             found = ln.strip()
-            m = re.fullmatch(r"Copyright \(c\) (\d{4})(?:-(\d{4}))? " + re.escape(cfg["holder"]), found)
+            holders = "|".join(map(re.escape, cfg["holders"]))
+            m = re.fullmatch(rf"Copyright \(c\) (\d{{4}})(?:-(\d{{4}}))? (?:{holders})", found)
             if not m:
-                yield Finding("LICENSE", "license", f"line {i}: expected 'Copyright (c) <year> {cfg['holder']}'")
+                yield Finding("LICENSE", "license", f"line {i}: expected 'Copyright (c) <year> {cfg['holders'][0]}'")
             break
     else:
         yield Finding("LICENSE", "license", "no copyright line")

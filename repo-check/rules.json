@@ -30,7 +30,7 @@
     }
   },
   "gitignore": {"required_lines": [".desloppify/"]},
-  "license": {"holder": "modem7", "spdx_text": "Permission is hereby granted, free of charge"},
+  "license": {"holders": ["Alex Lane (modem7)", "modem7"], "spdx_text": "Permission is hereby granted, free of charge"},
   "renovate": {"extends": "github>modem7/renovate-config"},
   "forbidden_files": {
     ".github/FUNDING.yml": "FUNDING.yml is inherited from modem7/.github; do not copy one",
