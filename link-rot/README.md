@@ -88,7 +88,7 @@ docker build -t tooling-link-rot:dev link-rot
 link-rot/smoke-test.sh tooling-link-rot:dev
 ```
 
-The smoke test needs no external network. It starts `tests/server.py`, a fictional HTTP server, in a container and runs the checks in containers that share its loopback. It serves 200, 404, 410, 500, 403, 429, 301 and 308 to 200, 302, a slow response, a `HEAD`-hostile page, a page that fails once, redirect loops, and redirects to `10.0.0.1`, `169.254.169.254` and `[::1]`. Clean input must pass, and every kind of bad input must fail or warn with the expected message and exit code. It also covers extraction, ignores, the cache (second run with `--network none`), the per-host delay, usage errors and the read-only mount.
+The smoke test needs no external network. It starts `tests/server.py`, a fictional HTTP server, in a container and runs the checks in containers that share its loopback. It serves 200, 404, 410, 500, 403, 429, 301 and 308 to 200, 302, a slow response, a `HEAD`-hostile page, a page that fails once, redirect loops, and redirects to `10.0.0.1`, `169.254.169.254` and `[::1]`. Clean input must pass, and every kind of bad input must fail or warn with the expected message and exit code. It also covers the `Host` header (the port is sent only when it is not the scheme's default), extraction, ignores, the cache (second run with `--network none`), the per-host delay, usage errors and the read-only mount.
 
 `--test-allow-addr ADDR` exists only for that test: it exempts one address from the SSRF guard and from the default ignore of literal IPs, so the test server on `127.0.0.1` can be reached while the private addresses it redirects to are still refused. Never use it outside tests.
 
