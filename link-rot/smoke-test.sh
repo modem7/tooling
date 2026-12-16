@@ -79,6 +79,39 @@ LIST
 docker run --rm --network none -v "$T/extract:/work:ro" "$image" --list --include-code >"$tmp/list"
 grep -q "hidden.invalid/in-fence" "$tmp/list" || fail "--include-code did not scan fences"
 
+# --- Host header: the port is sent only when it is not the scheme's default ---
+docker run --rm -i --network none --entrypoint python3 "$image" - <<'PY' || fail "wrong Host header"
+import io, sys, urllib.parse
+sys.path.insert(0, "/opt/link-rot")
+import link_rot as lr
+
+sent = []
+
+class Sock:
+    def settimeout(self, t): pass
+    def connect(self, addr): pass
+    def close(self): pass
+    def sendall(self, data): sent.append(data)
+    def makefile(self, *a, **k): return io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+
+class Opts:
+    host_delay = 0
+    timeout = 1
+    user_agent = "test"
+    test_allow_addr = []
+
+lr.socket.socket = lambda *a: Sock()
+lr.public_addrs = lambda host, port, allow: [(2, (host, port))]
+checker = lr.Checker(Opts())
+checker.tls.wrap_socket = lambda sock, server_hostname: sock
+for url, want in (("https://a.example/", "a.example"), ("http://a.example/", "a.example"),
+                  ("https://a.example:8443/", "a.example:8443"), ("http://a.example:443/", "a.example:443")):
+    sent.clear()
+    checker.request("GET", urllib.parse.urlsplit(url))
+    got = [l for l in b"".join(sent).split(b"\r\n") if l.startswith(b"Host:")]
+    assert got == [b"Host: " + want.encode()], (url, got)
+PY
+
 # --- clean input passes: every URL form, HEAD fallback, retry, plain headers ---
 run lr "$T/good"; expect 0 "0 errors, 0 warnings"; reject "error:" "warning:"
 run lr "$T/good" --json; expect 0 '"ok": true'

@@ -19,7 +19,7 @@ import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 USER_AGENT = "link-rot/0.1 (+https://github.com/modem7/tooling)"
 REDIRECTS = (301, 302, 303, 307, 308)
 PERMANENT = (301, 308)
@@ -212,6 +212,9 @@ class Checker:
                 sock = self.tls.wrap_socket(sock, server_hostname=host)
             ascii_host = host.encode("idna").decode("ascii")
             conn = http.client.HTTPConnection(ascii_host, port, timeout=self.o.timeout)
+            # The Host header omits the port only if it is the scheme's default;
+            # a plain HTTPConnection assumes 80 and would send "host:443".
+            conn.default_port = 443 if https else 80
             conn.sock = sock
             target = urllib.parse.quote(parts.path or "/", safe="/%:@!$&'()*+,;=-._~")
             if parts.query:
