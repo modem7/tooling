@@ -3,6 +3,6 @@
   "private": true,
   "description": "Pins the Mermaid bundle that diagram-render ships",
   "dependencies": {
-    "mermaid": "12.4.1"
+    "mermaid": "13.0.0"
   }
 }
