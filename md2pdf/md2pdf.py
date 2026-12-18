@@ -10,6 +10,7 @@ import argparse
 import html
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -18,9 +19,13 @@ from pathlib import Path
 HOME = Path(os.environ.get("MD2PDF_HOME", Path(__file__).resolve().parent))
 THEMES = HOME / "themes"
 TEMPLATE = HOME / "templates" / "page.html"
-PANDOC_FROM = "gfm+smart+yaml_metadata_block"
+PANDOC_FROM = "gfm+yaml_metadata_block"
+
+# A paragraph ending in a colon, straight before a list, code block or table: themes can keep it with that block
+LEAD_IN = re.compile(r"<p>((?:(?!</p>)[\s\S])*:(?:</strong>)?)</p>(\s*<(?:pre|ul|ol|table))")
 
 DEFAULT_THEME = "default"
+DEFAULT_MARGIN = "18mm"
 DEFAULT_FOOTER = "{page} / {pages}"
 DEFAULT_FOOTER_STYLE = "font:8pt Carlito,Arial,sans-serif;color:#555"
 
@@ -43,7 +48,8 @@ def parse_args(argv):
     p.add_argument("--css", type=Path, action="append", default=[],
                    help="extra stylesheet applied after the theme (repeatable)")
     p.add_argument("--paper", default="A4", help="A4, A5, Letter, Legal... (default: %(default)s)")
-    p.add_argument("--margin", default="18mm", help="page margin (default: %(default)s)")
+    p.add_argument("--margin", default=None,
+                   help="page margin, CSS style: 1 to 4 values (default: the theme's, else %s)" % DEFAULT_MARGIN)
     p.add_argument("--page-numbers", action="store_true",
                    help="add a footer with the page number (the theme sets its wording)")
     p.add_argument("--footer", metavar="TEXT",
@@ -90,6 +96,16 @@ def list_themes():
         print(f"{name}{marker}: {desc}" if desc else f"{name}{marker}")
 
 
+def parse_margin(text):
+    """CSS-style margin (1 to 4 values) as the dict Chromium takes."""
+    v = text.split()
+    if not 1 <= len(v) <= 4:
+        die(f"bad margin '{text}': give 1 to 4 values, such as 16mm or '16mm 16mm 18mm'")
+    top, right, bottom, left = (v * 4)[:4] if len(v) == 1 else (
+        v[0], v[1], v[2] if len(v) > 2 else v[0], v[3] if len(v) > 3 else v[1])
+    return dict(top=top, right=right, bottom=bottom, left=left)
+
+
 def footer_html(text, style):
     """Footer for Chromium: the text escaped, with {page} and {pages} as its page counters."""
     body = (html.escape(text, quote=False)
@@ -123,14 +139,16 @@ def destination(src, output, single):
     return output / f"{src.stem}.pdf"
 
 
-def to_html(src, css):
-    cmd = ["pandoc", "-f", PANDOC_FROM, "-t", "html5", "--standalone",
+def to_html(src, css, smart=True):
+    # Smart typography (curly quotes, dashes) is on unless the theme turns it off
+    cmd = ["pandoc", "-f", PANDOC_FROM + ("+smart" if smart else ""), "-t", "html5", "--standalone",
            f"--template={TEMPLATE}", "-M", f"pagetitle={src.stem}", str(src)]
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode:
         die(f"pandoc failed on {src}:\n{res.stderr.strip()}")
     base = f'<base href="{html.escape(src.resolve().parent.as_uri())}/">'
-    return res.stdout.replace("<!--BASE-->", base).replace("<!--CSS-->", css)
+    body = LEAD_IN.sub(r'<p class="lead">\1</p>\2', res.stdout)
+    return body.replace("<!--BASE-->", base).replace("<!--CSS-->", css)
 
 
 def pdf_pages(pdf):
@@ -153,6 +171,7 @@ def main(argv=None):
     footer = footer_html(args.footer if args.footer is not None
                          else settings.get("footer", DEFAULT_FOOTER),
                          settings.get("footer_style", DEFAULT_FOOTER_STYLE))
+    margins = parse_margin(args.margin or settings.get("margin", DEFAULT_MARGIN))
     extra = "\n".join(c.read_text(encoding="utf-8") for c in args.css)
     css = f"{base_css}\n{extra}"
     files = collect(args.inputs)
@@ -168,11 +187,10 @@ def main(argv=None):
             page = ctx.new_page()
             with tempfile.TemporaryDirectory() as tmp:
                 doc = Path(tmp) / "doc.html"
-                doc.write_text(to_html(src, css), encoding="utf-8")
+                doc.write_text(to_html(src, css, settings.get("smart", True)), encoding="utf-8")
                 page.goto(doc.as_uri())
                 page.pdf(path=str(dest), format=args.paper, print_background=True,
-                         margin=dict(top=args.margin, bottom=args.margin,
-                                     left=args.margin, right=args.margin),
+                         margin=margins,
                          display_header_footer=show_footer,
                          header_template="<span></span>", footer_template=footer)
             page.close()

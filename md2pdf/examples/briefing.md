@@ -10,6 +10,7 @@ A short, fictional briefing that exercises the `wzd` theme. Every name and numbe
 - Arrive at the meeting point by 10:00 and find your steward.
 - Wear comfortable shoes. The route is about 4 km on flat paths.
 - Bring water and a charged phone.
+- It is fine to "break character" to cross the road.
 
 ---
 

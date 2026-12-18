@@ -44,6 +44,12 @@ grep -q "Raleway" <<<"$fonts" || { echo "FAIL: wzd did not embed Raleway" >&2; e
 text="$(docker run --rm -v "$out:/work:ro" --entrypoint pdftotext "$image" briefing.pdf -)"
 grep -q "World Zombie Day: London · page 1 of" <<<"$text" || { echo "FAIL: wzd footer missing" >&2; exit 1; }
 
+# wzd keeps straight quotes, as the House PDFs do; the default theme still makes them curly.
+grep -q '"break character"' <<<"$text" || { echo "FAIL: wzd should keep straight quotes" >&2; exit 1; }
+run --theme default briefing.md -o /out/default
+text="$(docker run --rm -v "$out:/work:ro" --entrypoint pdftotext "$image" default/briefing.pdf -)"
+grep -q '“break character”' <<<"$text" || { echo "FAIL: default theme should use curly quotes" >&2; exit 1; }
+
 if run --max-pages 0 cv.md -o /out/limit 2>/dev/null; then
   echo "FAIL: --max-pages 0 should have failed" >&2
   exit 1
