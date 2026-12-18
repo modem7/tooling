@@ -6,6 +6,7 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 
 - Pandoc to HTML, Chromium to PDF. One script, `md2pdf/md2pdf.py`; themes in `md2pdf/themes/`, pandoc template in `md2pdf/templates/`.
 - Keep the CV theme visually in step with `modem7/cv-template` (Carlito, 10.5pt, navy `1F3864`, one column).
+- A theme is a folder `md2pdf/themes/<name>/` (`theme.css`, optional `theme.json`, its own fonts and images). The default stays `default`. `wzd` follows the World Zombie Day house style: take only the look from `zombie-tracker`, never its private content.
 - Chromium runs with JavaScript disabled on purpose; do not turn it on.
 - Test: `docker build -t tooling:dev md2pdf && md2pdf/smoke-test.sh tooling:dev`.
 - Never add personal data to `md2pdf/examples/`; every name and number there is fictional.

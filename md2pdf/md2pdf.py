@@ -3,10 +3,12 @@
 
     md2pdf cv.md
     md2pdf --theme cv --max-pages 2 cv.md letter.md -o out/
-    md2pdf --theme default --page-numbers docs/
+    md2pdf --theme wzd --page-numbers briefing.md
+    md2pdf --list-themes
 """
 import argparse
 import html
+import json
 import os
 import subprocess
 import sys
@@ -18,11 +20,9 @@ THEMES = HOME / "themes"
 TEMPLATE = HOME / "templates" / "page.html"
 PANDOC_FROM = "gfm+smart+yaml_metadata_block"
 
-FOOTER = (
-    '<div style="width:100%;font-size:8pt;color:#555;text-align:center;'
-    'font-family:Carlito,Arial,sans-serif;"><span class="pageNumber"></span>'
-    ' / <span class="totalPages"></span></div>'
-)
+DEFAULT_THEME = "default"
+DEFAULT_FOOTER = "{page} / {pages}"
+DEFAULT_FOOTER_STYLE = "font:8pt Carlito,Arial,sans-serif;color:#555"
 
 
 def die(msg, code=1):
@@ -33,29 +33,69 @@ def die(msg, code=1):
 def parse_args(argv):
     p = argparse.ArgumentParser(prog="md2pdf", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("inputs", nargs="+", type=Path, help="Markdown files, or folders of .md files")
+    p.add_argument("inputs", nargs="*", type=Path, help="Markdown files, or folders of .md files")
     p.add_argument("-o", "--output", type=Path,
                    help="output folder, or a .pdf path when there is a single input file")
-    p.add_argument("-t", "--theme", default="default",
+    p.add_argument("-t", "--theme", default=DEFAULT_THEME,
                    help="built-in theme (%s) or path to a .css file (default: %%(default)s)"
-                   % ", ".join(sorted(f.stem for f in THEMES.glob("*.css"))))
+                   % ", ".join(theme_names()))
+    p.add_argument("--list-themes", action="store_true", help="list the built-in themes and exit")
     p.add_argument("--css", type=Path, action="append", default=[],
                    help="extra stylesheet applied after the theme (repeatable)")
     p.add_argument("--paper", default="A4", help="A4, A5, Letter, Legal... (default: %(default)s)")
     p.add_argument("--margin", default="18mm", help="page margin (default: %(default)s)")
-    p.add_argument("--page-numbers", action="store_true", help="add 'n / total' to the footer")
+    p.add_argument("--page-numbers", action="store_true",
+                   help="add a footer with the page number (the theme sets its wording)")
+    p.add_argument("--footer", metavar="TEXT",
+                   help="footer text; {page} and {pages} are the page number and the page count")
     p.add_argument("--max-pages", type=int, metavar="N",
                    help="fail, and keep no PDF, if a document runs over N pages")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.list_themes:
+        return args
+    if not args.inputs:
+        p.error("the following arguments are required: inputs")
+    return args
 
 
-def theme_css(theme):
-    path = Path(theme)
-    if path.suffix != ".css":
-        path = THEMES / f"{theme}.css"
-    if not path.is_file():
-        die(f"theme not found: {theme}")
-    return path.read_text(encoding="utf-8")
+def theme_names():
+    """Built-in themes: each folder of themes/ that holds a theme.css."""
+    return sorted(d.name for d in THEMES.iterdir() if (d / "theme.css").is_file())
+
+
+def load_theme(theme):
+    """Return (css, settings). A built-in name, or a path to a .css file with no settings."""
+    if theme.lower().endswith(".css") or os.sep in theme or "/" in theme:
+        path = Path(theme)
+        if not path.is_file():
+            die(f"theme file not found: {theme}")
+        folder, settings = path.resolve().parent, {}
+    else:
+        if theme not in theme_names():
+            die(f"unknown theme '{theme}'; available: {', '.join(theme_names())}"
+                " (or give the path to a .css file)")
+        folder = THEMES / theme
+        path = folder / "theme.css"
+        meta = folder / "theme.json"
+        settings = json.loads(meta.read_text(encoding="utf-8")) if meta.is_file() else {}
+    css = path.read_text(encoding="utf-8").replace("{{THEME_DIR}}", folder.as_uri())
+    return css, settings
+
+
+def list_themes():
+    for name in theme_names():
+        meta = THEMES / name / "theme.json"
+        desc = json.loads(meta.read_text(encoding="utf-8")).get("description", "") if meta.is_file() else ""
+        marker = " (default)" if name == DEFAULT_THEME else ""
+        print(f"{name}{marker}: {desc}" if desc else f"{name}{marker}")
+
+
+def footer_html(text, style):
+    """Footer for Chromium: the text escaped, with {page} and {pages} as its page counters."""
+    body = (html.escape(text, quote=False)
+            .replace("{page}", '<span class="pageNumber"></span>')
+            .replace("{pages}", '<span class="totalPages"></span>'))
+    return f'<div style="width:100%;text-align:center;{style}">{body}</div>'
 
 
 def collect(inputs):
@@ -103,9 +143,16 @@ def pdf_pages(pdf):
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.list_themes:
+        list_themes()
+        return 0
     from playwright.sync_api import sync_playwright
 
-    base_css = theme_css(args.theme)
+    base_css, settings = load_theme(args.theme)
+    show_footer = args.page_numbers or args.footer is not None
+    footer = footer_html(args.footer if args.footer is not None
+                         else settings.get("footer", DEFAULT_FOOTER),
+                         settings.get("footer_style", DEFAULT_FOOTER_STYLE))
     extra = "\n".join(c.read_text(encoding="utf-8") for c in args.css)
     css = f"{base_css}\n{extra}"
     files = collect(args.inputs)
@@ -126,8 +173,8 @@ def main(argv=None):
                 page.pdf(path=str(dest), format=args.paper, print_background=True,
                          margin=dict(top=args.margin, bottom=args.margin,
                                      left=args.margin, right=args.margin),
-                         display_header_footer=args.page_numbers,
-                         header_template="<span></span>", footer_template=FOOTER)
+                         display_header_footer=show_footer,
+                         header_template="<span></span>", footer_template=footer)
             page.close()
             pages = pdf_pages(dest)
             if args.max_pages is not None and pages > args.max_pages:
