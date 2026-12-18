@@ -1,5 +1,7 @@
 {
   "description": "World Zombie Day: London briefings and guides: Grandstander caps headings, blood-red accents, slab rule and brain mark on the cover",
+  "smart": false,
+  "margin": "16mm 16mm 18mm",
   "footer": "World Zombie Day: London · page {page} of {pages}",
   "footer_style": "font:8pt Arial,sans-serif;color:#5F574B"
 }
