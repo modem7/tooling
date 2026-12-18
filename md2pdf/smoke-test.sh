@@ -24,6 +24,7 @@ grep -q "unknown theme 'no-such-theme'; available: .*wzd" <<<"$err" \
 # Every built-in theme renders the generic report, with its page-number footer.
 pdfs=()
 for t in $themes; do
+  mkdir -p "$out/$t" && chmod 0777 "$out/$t"  # the container user may differ from the host user
   run --theme "$t" --page-numbers report.md -o "/out/$t"
   pdfs+=("$t/report.pdf")
 done
