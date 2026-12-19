@@ -6,7 +6,12 @@ set -euo pipefail
 image="${1:-tooling-linux-worker:dev}"
 here="$(cd "$(dirname "$0")" && pwd)"
 job="$(mktemp -d)"
-trap 'rm -rf "$job"' EXIT
+# Rootful Docker (CI) leaves root-owned files in the job dir: empty it from inside the container.
+cleanup() {
+  docker run --rm -v "$job:/work" --entrypoint sh "$image" -c 'rm -rf /work/* /work/.[!.]* 2>/dev/null; true' >/dev/null 2>&1 || true
+  rm -rf "$job" 2>/dev/null || true
+}
+trap cleanup EXIT
 chmod 0777 "$job"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 run() {
