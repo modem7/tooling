@@ -26,7 +26,7 @@ run grep -q '^NoNewPrivs:[[:space:]]*1' /proc/self/status || fail "no-new-privil
 [ "$(run pwd)" = "/work" ] || fail "working directory should be /work"
 
 # Every tool the worker promises is present and runs.
-for t in sh bash tar make cmake pkg-config git curl python3 pip3 jq unzip xz shellcheck bats rsync gcc g++; do
+for t in sh bash tar make cmake pkg-config git curl python3 pip3 jq unzip xz shellcheck bats rsync gcc g++ uv uvx pdftotext pdftoppm; do
   run sh -c "command -v $t >/dev/null" || fail "missing tool: $t"
 done
 run sh -c 'test -s /etc/ssl/certs/ca-certificates.crt' || fail "no CA certificates"
@@ -44,6 +44,18 @@ run sh -c 'rm -f hello && cmake -S . -B build >/dev/null && cmake --build build 
 # Python: venv plus pip, offline (--no-index with no packages is a no-op that must succeed).
 run sh -c 'python3 -m venv /tmp/v && /tmp/v/bin/pip --version >/dev/null && /tmp/v/bin/python -c "import sys; print(sys.prefix)"' \
   | grep -qx /tmp/v || fail "venv failed"
+
+# PyYAML is importable, and uv runs a PEP 723 script (no dependencies, so no network).
+run python3 -c 'import yaml; print(yaml.safe_load("a: 1")["a"])' | grep -qx 1 || fail "PyYAML missing"
+cat >"$job/pep723.py" <<'PY'
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+print("hello from uv")
+PY
+run uv run --offline --script pep723.py | grep -qx "hello from uv" || fail "uv run --script failed"
+run pdftotext -v >/dev/null 2>&1 || fail "pdftotext does not run"
 
 # jq, tar, unzip, xz round trip.
 run sh -c 'echo "{\"a\":1}" | jq -r .a && echo data >f && tar -cJf f.tar.xz f && xz -dc f.tar.xz | tar -tf -' \

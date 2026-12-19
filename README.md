@@ -23,7 +23,7 @@ A lot of the tooling in this repo is vibe coded: written with [Claude Code](http
 | [repo-check](repo-check/) | Read-only check of a repo against the `DefaultRepo` baseline: starter files, `settings.yml`, `.gitignore`, licence year, Renovate preset | `ghcr.io/modem7/tooling-repo-check` |
 | [link-rot](link-rot/) | Finds dead and moved external links in Markdown files: redirects, unverifiable links, SSRF guard, result cache. The external half of `docs-lint` | `ghcr.io/modem7/tooling-link-rot` |
 | [pin-check](pin-check/) | Read-only check for unpinned, outdated or inconsistent version pins Renovate misses: actions without a SHA, `latest` images, stale `tooling-*` images, `pip`/`npm` installs without a version | `ghcr.io/modem7/tooling-pin-check` |
-| [linux-worker](linux-worker/) | General-purpose Linux build and test image for the stateless claude-worker: build tools, cmake, git, python3, jq, shellcheck, bats; runs as root under `--cap-drop ALL` | `ghcr.io/modem7/tooling-linux-worker` |
+| [linux-worker](linux-worker/) | General-purpose Linux build and test image for the stateless claude-worker: build tools, cmake, git, python3 with PyYAML, uv, poppler-utils, jq, shellcheck, bats; runs as root under `--cap-drop ALL` | `ghcr.io/modem7/tooling-linux-worker` |
 
 More will be added here as they appear.
 
