@@ -25,11 +25,14 @@ Root is deliberate. Under rootless Docker, root in the container is the unprivil
 
 ## Use with linux-run
 
+Published and public: `ghcr.io/modem7/tooling-linux-worker` (`:latest` and a `:<version>` tag, from `linux-worker-v<version>` tags). The worker holds no registry credentials, so the package must stay public. Prefer it over a bare `ubuntu:24.04` for jobs that build or test code:
+
 ```bash
 LINUX_RUN_IMAGE=ghcr.io/modem7/tooling-linux-worker
+# or per run, before the verb: linux-run --image ghcr.io/modem7/tooling-linux-worker exec ID -- COMMAND
 ```
 
-The package must be public on GHCR for a worker that holds no credentials to pull it.
+Use a different image when a job needs a package this one lacks and cannot install it (jobs run with no capabilities, so `apt-get` is not available), or for Node.js.
 
 ## Test
 
