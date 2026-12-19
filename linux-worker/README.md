@@ -8,7 +8,7 @@ Image: `ghcr.io/modem7/tooling-linux-worker`
 
 Ubuntu 24.04 (tag set by `UBUNTU_VERSION`, bumped by Renovate) with:
 
-`sh`, `bash`, `tar`, `xz`, `unzip`, `build-essential` (gcc, g++, make), `cmake`, `pkg-config`, `git`, `curl`, `ca-certificates`, `python3` with `pip` and `venv`, `jq`, `shellcheck`, `bats`, `rsync`.
+`sh`, `bash`, `tar`, `xz`, `unzip`, `build-essential` (gcc, g++, make), `cmake`, `pkg-config`, `git`, `curl`, `ca-certificates`, `python3` with `pip`, `venv` and PyYAML, `uv` and `uvx`, `poppler-utils` (`pdftotext`, `pdftoppm`), `jq`, `shellcheck`, `bats`, `rsync`.
 
 Left out on purpose: `openssh-client` and any Docker client (the worker holds no keys and a job must not reach the Docker socket), and Node.js (Ubuntu's is old and large; use a Node image for Node jobs).
 
@@ -32,7 +32,7 @@ LINUX_RUN_IMAGE=ghcr.io/modem7/tooling-linux-worker
 # or per run, before the verb: linux-run --image ghcr.io/modem7/tooling-linux-worker exec ID -- COMMAND
 ```
 
-Use a different image when a job needs a package this one lacks and cannot install it (jobs run with no capabilities, so `apt-get` is not available), or for Node.js.
+Use a different image when a job needs a package this one lacks and cannot install it (jobs run with no capabilities, so `apt-get` does not work: `dpkg` fails on packages that need `chown`, such as `fontconfig-config`). Add the package here or in a sibling image instead. Use another image for Node.js.
 
 ## Test
 
