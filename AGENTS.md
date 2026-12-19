@@ -70,6 +70,12 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - The smoke test runs the image with `--cap-drop ALL --security-opt no-new-privileges` and must keep doing so.
 - Test: `docker build -t tooling-linux-worker:dev linux-worker && linux-worker/smoke-test.sh tooling-linux-worker:dev`.
 
+## linux-worker-browser (`linux-worker-browser/`)
+
+- The `linux-worker` image plus Playwright Chromium headless shell and fonts, for worker jobs that print PDFs. `BASE` pins a released `linux-worker` tag; bump it when `linux-worker` is released (Renovate does).
+- Keep `requirements.txt` equal to the Playwright pin in `modem7/cv` (`build.py`, `letter_pdf.py`). Runs as root with no capabilities, like the base; do not add a `USER`.
+- Test: `docker build -t tooling-linux-worker-browser:dev linux-worker-browser && linux-worker-browser/smoke-test.sh tooling-linux-worker-browser:dev`.
+
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.
