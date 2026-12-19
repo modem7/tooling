@@ -62,6 +62,13 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - Test: `docker build -t tooling-pin-check:dev pin-check && pin-check/smoke-test.sh tooling-pin-check:dev` (needs host `python3`).
 - `pin-check/examples/` is fictional only. You may run the image against private repos to see it work, but report counts only.
 
+## linux-worker (`linux-worker/`)
+
+- Plain Ubuntu image with apt packages, no script. It is the default job image for the claude-worker in `modem7/claude-config` (`linux-run`); the tool list in its README is a promise to that skill, so change the README and tell that repo when you add or remove a tool.
+- It runs as root on purpose (rootless Docker maps it to the worker user, and the job directory is not writable by another uid). Do not add a `USER`. Never add `openssh-client`, a Docker client or any credential.
+- The smoke test runs the image with `--cap-drop ALL --security-opt no-new-privileges` and must keep doing so.
+- Test: `docker build -t tooling-linux-worker:dev linux-worker && linux-worker/smoke-test.sh tooling-linux-worker:dev`.
+
 ## Repo
 
 - Changes go through a pull request; the default branch is `master`.
