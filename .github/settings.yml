@@ -4,9 +4,9 @@ _extends: .github
 
 repository:
   name: tooling
-  description: "Personal tooling: small, self-contained tools and Docker images. First tool: md2pdf, Markdown to PDF"
+  description: "Small, self-contained Docker tools: Markdown to PDF, PDF, docs, CV, link and pin checks, diagram rendering, CI helpers and Linux worker images"
   homepage: https://modem7.com
-  topics: tooling, docker, markdown, pdf, pandoc, chromium
+  topics: tooling, docker, docker-images, cli, monorepo, ci, github-actions, ghcr, python, linting, markdown, pdf, documentation, diagrams
 
   private: false
   has_issues: true
