@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Built on the linux-worker image. Pass --build-arg BASE=... to test a local base.
-ARG BASE=ghcr.io/modem7/tooling-linux-worker:0.2.0
+ARG BASE=ghcr.io/modem7/tooling-linux-worker:0.3.0
 FROM ${BASE}
 
 LABEL org.opencontainers.image.title="tooling-linux-worker-browser" \
