@@ -68,4 +68,9 @@ if run shellcheck bad.sh >/dev/null 2>&1; then fail "shellcheck accepted a bad s
 run bats pass.bats >/dev/null || fail "bats failed a passing test"
 if run bats fail.bats >/dev/null 2>&1; then fail "bats passed a failing test"; fi
 
+# Recon tools, offline so that nothing can reach a real target.
+cp "$here/tests/recon.sh" "$job/"
+docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --memory 4g --pids-limit 512 \
+  -v "$job:/work" "$image" bash recon.sh || fail "recon tool checks failed"
+
 echo "smoke test passed"
