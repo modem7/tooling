@@ -6,9 +6,16 @@ Image: `ghcr.io/modem7/tooling-linux-worker`
 
 ## Contents
 
-Ubuntu 24.04 (tag set by `UBUNTU_VERSION`, bumped by Renovate) with:
+Ubuntu 26.04 (tag set by `UBUNTU_VERSION`, bumped by Renovate) with:
 
 `sh`, `bash`, `tar`, `xz`, `unzip`, `build-essential` (gcc, g++, make), `cmake`, `pkg-config`, `git`, `curl`, `ca-certificates`, `python3` with `pip`, `venv` and PyYAML, `uv` and `uvx`, `poppler-utils` (`pdftotext`, `pdftoppm`), `jq`, `shellcheck`, `bats`, `rsync`.
+
+Recon and detection tools, for authorised checks only:
+
+- Recon and non-destructive scans: `nmap`, `nikto`, `whatweb`, `sslscan`, `ffuf`, `wafw00f`, `dig`, `host`, `whois`.
+- Vulnerability detection: `sqlmap`, `nuclei` (templates baked in at `/opt/nuclei-templates`). `/opt/nuclei-config` turns nuclei's update check off, so the pinned templates are what runs, and holds its default `.nuclei-ignore`, so `dos` and other excluded templates stay excluded.
+
+Jobs have no raw sockets, so `NMAP_UNPRIVILEGED=1` is set and `nmap` uses connect scans; SYN scans and OS detection (`-sS`, `-O`) do not work. Run these tools only against targets you are authorised to test.
 
 Left out on purpose: `openssh-client` and any Docker client (the worker holds no keys and a job must not reach the Docker socket), and Node.js (Ubuntu's is old and large; use a Node image for Node jobs).
 
@@ -40,4 +47,4 @@ Use a different image when a job needs a package this one lacks and cannot insta
 docker build -t tooling-linux-worker:dev linux-worker && linux-worker/smoke-test.sh tooling-linux-worker:dev
 ```
 
-The smoke test runs the image under the worker's flags and checks root with no capabilities, every tool, a `make` and a `cmake` build into the mounted directory, a venv, and that `shellcheck` and `bats` accept good input and reject bad input. It needs no network.
+The smoke test runs the image under the worker's flags and checks root with no capabilities, every tool, a `make` and a `cmake` build into the mounted directory, a venv, that `shellcheck` and `bats` accept good input and reject bad input, and (with `--network none`) that each recon tool answers its version flag, `whatweb`, `nikto` and `nmap` scan loopback and `nuclei` finds its templates. It needs no network.

@@ -64,10 +64,11 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 
 ## linux-worker (`linux-worker/`)
 
-- Plain Ubuntu image with apt packages plus the `uv` binary copied from the official image, no script. It is the default job image for the claude-worker in `modem7/claude-config` (`linux-run`); the tool list in its README is a promise to that skill, so change the README and tell that repo when you add or remove a tool.
+- Plain Ubuntu image with apt packages (including recon and detection tools) plus the `uv` and `nuclei` binaries copied from their official images and a pinned `nuclei-templates` release, no script. It is the default job image for the claude-worker in `modem7/claude-config` (`linux-run`); the tool list in its README is a promise to that skill, so change the README and tell that repo when you add or remove a tool.
 - It runs as root on purpose (rootless Docker maps it to the worker user, and the job directory is not writable by another uid). Do not add a `USER`. Never add `openssh-client`, a Docker client or any credential.
 - Jobs run with no capabilities, so `apt-get` cannot work at job time (`dpkg` fails on packages that `chown`). A package a job needs goes into the image; do not suggest loosening the worker's flags.
 - The smoke test runs the image with `--cap-drop ALL --security-opt no-new-privileges` and must keep doing so.
+- The recon checks (`tests/recon.sh`) run with `--network none`; keep them offline and never point a test at a real target.
 - Test: `docker build -t tooling-linux-worker:dev linux-worker && linux-worker/smoke-test.sh tooling-linux-worker:dev`.
 
 ## linux-worker-browser (`linux-worker-browser/`)
@@ -80,6 +81,7 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 
 - Changes go through a pull request; the default branch is `master`.
 - One monorepo, one Docker image per tool. Each tool folder has a `Dockerfile`, a `smoke-test.sh` that takes an image name, and a `README.md`; CI discovers tools by their `Dockerfile` and builds and tests each one.
+- A version pinned in a Dockerfile `ARG <NAME>_VERSION` needs a `# renovate: datasource=... depName=...` comment on the line above; the custom manager in `renovate.json` reads it.
 - Releases are per tool: a `<tool>-v<version>` tag (for example `md2pdf-v0.1.1`) builds `<tool>/` and publishes `ghcr.io/modem7/tooling-<tool>`. `v0.1.0` predates this and was published as `ghcr.io/modem7/tooling`. Ask before tagging.
 
 ## Adding a tool
