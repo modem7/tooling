@@ -5,7 +5,7 @@ FROM debian:${DEBIAN_VERSION}
 LABEL org.opencontainers.image.title="tooling-wait-ci" \
       org.opencontainers.image.description="Wait for the checks of a GitHub PR or commit to finish" \
       org.opencontainers.image.source="https://github.com/modem7/tooling" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 # gh is installed from the release, checked against its published checksums.
 # Debian's own gh is too old for `gh event listen`.

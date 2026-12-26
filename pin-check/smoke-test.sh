@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+
 # Build checks for the image: usage pin-check/smoke-test.sh [image]
 # Needs Docker and python3 on the host (for the fake GitHub API); no network, no token.
 set -euo pipefail

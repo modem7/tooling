@@ -6,7 +6,7 @@ FROM ${BASE}
 LABEL org.opencontainers.image.title="tooling-linux-worker-browser" \
       org.opencontainers.image.description="linux-worker plus Playwright Chromium headless shell and fonts, for jobs that print PDFs" \
       org.opencontainers.image.source="https://github.com/modem7/tooling" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 

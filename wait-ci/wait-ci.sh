@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+
 # Wait for the checks of a GitHub PR or commit to finish.
 #
 #   wait-ci [options] OWNER/REPO (--pr NUMBER | --sha SHA)
