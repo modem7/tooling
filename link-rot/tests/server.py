@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Fictional test server for the link-rot smoke test. Listens on 127.0.0.1:8080."""
 import http.server
 import threading

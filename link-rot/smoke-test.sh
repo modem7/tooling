@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+
 # Build checks for the image: usage link-rot/smoke-test.sh [image]
 # Needs no external network: a fictional HTTP server runs in a container and
 # the checks share its loopback. 127.0.0.1 is exempted from the SSRF guard with

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+
 # Build checks for the image: usage wait-ci/smoke-test.sh [image]
 # No network and no real token: a stub `gh` (tests/gh) plays GitHub.
 set -euo pipefail

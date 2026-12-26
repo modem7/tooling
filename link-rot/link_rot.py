@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """link-rot: find dead and moved external (http/https) links in Markdown files.
 
 Read-only on the files it scans. Standard library only. See README.md.

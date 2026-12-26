@@ -1,7 +1,7 @@
 # tooling
 
 [![ci](https://github.com/modem7/tooling/actions/workflows/ci.yml/badge.svg)](https://github.com/modem7/tooling/actions/workflows/ci.yml)
-[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue.svg)](LICENSE)
 [![Built with Claude](https://img.shields.io/badge/built%20with-Claude-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 
 Small, self-contained tools and Docker images I use across my other projects. Each tool does one job, runs from a container, and needs nothing installed except Docker.
@@ -34,4 +34,4 @@ Give each tool its own folder with a `README.md` covering what it is, how to run
 
 ## Licence
 
-[MIT](LICENSE)
+[AGPL-3.0-or-later](LICENSE), with attribution terms in [NOTICE](NOTICE). Versions released before the change remain available under MIT.

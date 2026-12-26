@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """pin-check: report version pins that are outdated, unpinned or inconsistent.
 
 Read-only on the tree it scans. Standard library only. Findings print as

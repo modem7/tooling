@@ -8,7 +8,7 @@ FROM ubuntu:${UBUNTU_VERSION}
 LABEL org.opencontainers.image.title="tooling-linux-worker" \
       org.opencontainers.image.description="General-purpose Linux build and test image for the stateless claude-worker" \
       org.opencontainers.image.source="https://github.com/modem7/tooling" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \

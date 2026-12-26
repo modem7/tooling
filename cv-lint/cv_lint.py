@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """cv-lint: writing checks for CVs, cover letters and other prose Markdown.
 
 Read-only. Checks Markdown files line by line, and cv-template style

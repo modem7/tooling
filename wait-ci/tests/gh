@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+
 # Stub `gh` for the smoke test. Never talks to the network.
 # State lives in $STUB_DIR: head (PR head sha), runs.N.json (the Nth check-runs
 # read; the last file repeats), status.json (optional), calls (argv log).

@@ -88,4 +88,4 @@ The smoke test builds fictional PDFs with `fixtures.py`, which has no dependenci
 
 ## Licence
 
-[MIT](../LICENSE)
+[AGPL-3.0-or-later](../LICENSE), see [NOTICE](../NOTICE)

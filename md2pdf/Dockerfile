@@ -5,7 +5,7 @@ FROM python:${PYTHON_VERSION}-slim-trixie
 LABEL org.opencontainers.image.title="tooling" \
       org.opencontainers.image.description="Markdown to PDF: pandoc renders HTML, Chromium prints the PDF" \
       org.opencontainers.image.source="https://github.com/modem7/tooling" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     PYTHONUNBUFFERED=1 \

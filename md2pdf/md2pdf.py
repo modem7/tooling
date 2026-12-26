@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Markdown to PDF: pandoc renders HTML, headless Chromium prints it.
 
     md2pdf cv.md

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Checks `links` (relative links and anchors) and `empty` (empty files)."""
 
 import os

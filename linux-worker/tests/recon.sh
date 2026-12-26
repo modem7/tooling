@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+
 # Run inside the image with no capabilities and no network: every recon tool is on
 # PATH and answers its version flag, and the offline behaviour works. Only
 # loopback is scanned.

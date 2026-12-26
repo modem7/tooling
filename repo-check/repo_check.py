@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Read-only baseline compliance check against the modem7/DefaultRepo standard.
 
 Usage: repo-check [options] [PATH]      (PATH defaults to the current directory)
@@ -119,14 +121,23 @@ def c_gitignore(ctx: Ctx):
             yield Finding(".gitignore", "gitignore", f"missing line: {want}")
 
 
-@check("license", "LICENSE is MIT with a current copyright year")
+@check("license", "LICENSE is MIT, or AGPL with a NOTICE, with a current copyright year")
 def c_license(ctx: Ctx):
     cfg = ctx.rules["license"]
     text = ctx.read("LICENSE")
     if text is None:
         return
     lines = text.splitlines()
-    if not lines or lines[0].strip() != "MIT License" or cfg["spdx_text"] not in text:
+    rel = "LICENSE"
+    if lines and lines[0].strip() == "GNU AFFERO GENERAL PUBLIC LICENSE":
+        # The AGPL text carries no holder of its own: that line lives in NOTICE.
+        rel = "NOTICE"
+        notice = ctx.read(rel)
+        if notice is None:
+            yield Finding(rel, "license", "an AGPL repo needs a NOTICE with the copyright line")
+            return
+        lines = notice.splitlines()
+    elif not lines or lines[0].strip() != "MIT License" or cfg["spdx_text"] not in text:
         yield Finding("LICENSE", "license", "not the MIT licence text (first line 'MIT License')")
     m = None
     found = ""
@@ -136,16 +147,16 @@ def c_license(ctx: Ctx):
             holders = "|".join(map(re.escape, cfg["holders"]))
             m = re.fullmatch(rf"Copyright \(c\) (\d{{4}})(?:-(\d{{4}}))? (?:{holders})", found)
             if not m:
-                yield Finding("LICENSE", "license", f"line {i}: expected 'Copyright (c) <year> {cfg['holders'][0]}'")
+                yield Finding(rel, "license", f"line {i}: expected 'Copyright (c) <year> {cfg['holders'][0]}'")
             break
     else:
-        yield Finding("LICENSE", "license", "no copyright line")
+        yield Finding(rel, "license", "no copyright line")
         return
     if m:
         start, end = int(m.group(1)), int(m.group(2) or m.group(1))
         year = ctx.today.year
         if end != year or start > end:
-            yield Finding("LICENSE", "license", f"copyright year must be {year} or a range ending {year}: {found!r}")
+            yield Finding(rel, "license", f"copyright year must be {year} or a range ending {year}: {found!r}")
 
 
 @check("renovate", "renovate.json extends the shared preset")

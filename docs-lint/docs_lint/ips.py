@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
 """Checks `ips` (public IPv4 addresses) and `macs` (MAC addresses)."""
 
 import fnmatch

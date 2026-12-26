@@ -5,7 +5,7 @@ FROM python:${PYTHON_VERSION}-slim-trixie
 LABEL org.opencontainers.image.title="tooling-pin-check" \
       org.opencontainers.image.description="Reports outdated, unpinned and inconsistent version pins that Renovate does not see" \
       org.opencontainers.image.source="https://github.com/modem7/tooling" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

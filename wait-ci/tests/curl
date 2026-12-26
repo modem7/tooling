@@ -1,4 +1,7 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+
 # Stub `curl` for the smoke test: plays the GHCR token and manifest endpoints.
 # Never talks to the network. $STUB_DIR/reg/<ref> holds the manifest HTTP code
 # for that tag (default 200). Logs argv, and whether stdin config carried the

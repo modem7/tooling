@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+
 # Build checks for the image: usage linux-worker-browser/smoke-test.sh [image]
 # Runs the image the way the claude-worker does: --cap-drop ALL, no-new-privileges.
 set -euo pipefail
