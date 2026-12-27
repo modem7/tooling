@@ -44,7 +44,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /usr/local/bin/
 # intrusive templates) only from its config dir, so .nuclei-ignore is copied there.
 COPY --from=nuclei /usr/local/bin/nuclei /usr/local/bin/nuclei
 # renovate: datasource=github-releases depName=projectdiscovery/nuclei-templates
-ARG NUCLEI_TEMPLATES_VERSION=v10.5.4
+ARG NUCLEI_TEMPLATES_VERSION=v10.5.5
 RUN mkdir -p "$NUCLEI_TEMPLATES_DIR" "$NUCLEI_CONFIG_DIR" \
  && curl -fsSL "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/${NUCLEI_TEMPLATES_VERSION}.tar.gz" \
     | tar -xz --strip-components=1 -C "$NUCLEI_TEMPLATES_DIR" \
