@@ -1,0 +1,253 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Alex Lane (modem7)
+"""Behaviour tests. Every name and value is invented; the age key is a throwaway.
+
+Needs sops, and age-keygen unless SOPS_AGE_KEY_FILE and TEST_AGE_RECIPIENT are set.
+"""
+
+import contextlib
+import http.server
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.parse
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import secrets_refresh  # noqa: E402
+
+CLIENT_ID, CLIENT_SECRET, TOKEN = "demo-id", "demo-client-secret", "demo-access-token"
+
+
+class Fake(http.server.ThreadingHTTPServer):
+    """An Infisical with just the two calls the tool makes."""
+
+    def __init__(self):
+        super().__init__(("127.0.0.1", 0), Handler)
+        self.reset()
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+
+    def reset(self):
+        self.secrets, self.imports, self.status = {}, [], 200
+        self.hidden, self.redirect, self.seen = False, None, []
+
+    @property
+    def url(self):
+        return f"http://127.0.0.1:{self.server_address[1]}"
+
+
+def listed(secrets, hidden=False):
+    return [
+        {
+            "secretKey": k,
+            "secretValue": "<hidden-by-infisical>" if hidden else v,
+            "secretValueHidden": hidden,
+        }
+        for k, v in secrets.items()
+    ]
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def reply(self, status, body):
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        self.server.seen.append(self.path)
+        sent = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if sent != {"clientId": CLIENT_ID, "clientSecret": CLIENT_SECRET}:
+            return self.reply(401, {})
+        self.reply(200, {"accessToken": TOKEN})
+
+    def do_GET(self):
+        self.server.seen.append(self.path)
+        if self.server.redirect:
+            self.send_response(302)
+            self.send_header("Location", self.server.redirect + self.path)
+            self.end_headers()
+            return
+        path = urllib.parse.urlsplit(self.path).path
+        if path != "/api/v4/secrets" or self.headers["Authorization"] != f"Bearer {TOKEN}":
+            return self.reply(404, {})
+        body = {
+            "secrets": listed(self.server.secrets, self.server.hidden),
+            "imports": [{"secrets": listed(s)} for s in self.server.imports],
+        }
+        self.reply(self.server.status, body)
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory()
+        key = os.environ.get("SOPS_AGE_KEY_FILE")
+        recipient = os.environ.get("TEST_AGE_RECIPIENT")
+        if not (key and recipient):
+            key = str(Path(cls.dir.name) / "key.txt")
+            subprocess.run(["age-keygen", "-o", key], check=True, capture_output=True)
+            recipient = subprocess.run(
+                ["age-keygen", "-y", key], check=True, capture_output=True, text=True
+            ).stdout.strip()
+        cls.recipient = recipient
+        cls.env = mock.patch.dict(
+            os.environ,
+            {
+                "SOPS_AGE_KEY_FILE": key,
+                "INFISICAL_UNIVERSAL_AUTH_CLIENT_ID": CLIENT_ID,
+                "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET": CLIENT_SECRET,
+            },
+        )
+        cls.env.start()
+        cls.fake = Fake()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.fake.shutdown()
+        cls.fake.server_close()
+        cls.env.stop()
+        cls.dir.cleanup()
+
+    def setUp(self):
+        self.fake.reset()
+        self.work = tempfile.TemporaryDirectory()
+        self.addCleanup(self.work.cleanup)
+        self.file = Path(self.work.name) / "demo.sops.env"
+
+    def make_file(self, values):
+        """Write an encrypted dotenv file, one value at a time so any value fits."""
+        plain = "SEED=seed\n"
+        made = subprocess.run(
+            ["sops", "encrypt", "--age", self.recipient, "--input-type", "dotenv",
+             "--output-type", "dotenv", "--filename-override", "demo.sops.env"],
+            input=plain.encode(), check=True, capture_output=True,
+        )
+        self.file.write_bytes(made.stdout)
+        for name, value in values.items():
+            subprocess.run(
+                ["sops", "set", "--input-type", "dotenv", "--output-type", "dotenv",
+                 "--value-stdin", str(self.file), json.dumps([name])],
+                input=json.dumps(value).encode(), check=True, capture_output=True,
+            )
+        subprocess.run(
+            ["sops", "unset", "--input-type", "dotenv", "--output-type", "dotenv",
+             str(self.file), '["SEED"]'],
+            check=True, capture_output=True,
+        )
+        return self.file
+
+    def run_tool(self, mode, *extra, url=None, file=None):
+        out = io.StringIO()
+        argv = [mode, str(file or self.file), "--url", url or self.fake.url,
+                "--project-id", "demo-project", *extra]
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            try:
+                code = secrets_refresh.main(argv)
+            except SystemExit as stop:
+                code = stop.code
+        return code, out.getvalue()
+
+    def check(self, remote, local):
+        self.make_file(local)
+        self.fake.secrets = remote
+        return self.run_tool("check")
+
+
+class CheckTests(Base):
+    def test_in_lockstep(self):
+        code, out = self.check(remote={"DEMO_A": "one"}, local={"DEMO_A": "one"})
+        self.assertEqual(code, 0, out)
+
+    def test_every_kind_of_difference_fails_and_names_it(self):
+        code, out = self.check(
+            remote={"NEW": "v-new", "CHANGED": "v-remote"},
+            local={"CHANGED": "v-local", "EXTRA": "v-extra"},
+        )
+        self.assertEqual(code, 1, out)
+        for line in ("missing from file: NEW", "differs: CHANGED",
+                     "only in file: EXTRA", "OUT OF LOCKSTEP"):
+            self.assertIn(line, out)
+        for value in ("v-new", "v-remote", "v-local", "v-extra"):
+            self.assertNotIn(value, out)
+
+    def test_only_in_file_alone_is_out_of_lockstep(self):
+        code, out = self.check(remote={"A": "1"}, local={"A": "1", "EXTRA": "2"})
+        self.assertEqual(code, 1, out)
+
+    def test_check_never_writes(self):
+        self.make_file({"A": "old"})
+        before = self.file.read_bytes()
+        self.fake.secrets = {"A": "new"}
+        self.assertEqual(self.run_tool("check")[0], 1)
+        self.assertEqual(self.file.read_bytes(), before)
+
+    def test_direct_secrets_win_over_imports(self):
+        self.make_file({"A": "direct", "B": "later"})
+        self.fake.secrets = {"A": "direct"}
+        self.fake.imports = [{"A": "imported", "B": "earlier"}, {"B": "later"}]
+        code, out = self.run_tool("check")
+        self.assertEqual(code, 0, out)
+
+    def test_hidden_values_cannot_tell(self):
+        self.fake.hidden = True
+        code, out = self.check(remote={"A": "1"}, local={"A": "1"})
+        self.assertEqual(code, 2, out)
+        self.assertIn("cannot read values", out)
+
+    def test_empty_answer_cannot_tell(self):
+        code, out = self.check(remote={}, local={"A": "1"})
+        self.assertEqual(code, 2, out)
+        self.assertIn("no secrets", out)
+
+    def test_http_error_cannot_tell(self):
+        self.fake.status = 500
+        code, out = self.check(remote={"A": "v-in-error-body"}, local={"A": "1"})
+        self.assertEqual(code, 2, out)
+        self.assertIn("500", out)
+        self.assertNotIn("v-in-error-body", out)
+
+    def test_redirect_is_refused(self):
+        other = Fake()
+        self.addCleanup(other.server_close)
+        self.addCleanup(other.shutdown)
+        self.fake.redirect = other.url
+        code, out = self.check(remote={"A": "1"}, local={"A": "1"})
+        self.assertEqual(code, 2, out)
+        self.assertEqual(other.seen, [])
+
+    def test_bad_name_cannot_tell(self):
+        self.make_file({"A": "1"})
+        for name in ("a-b", "sops_x"):
+            self.fake.secrets = {name: "1"}
+            code, out = self.run_tool("check")
+            self.assertEqual(code, 2, out)
+            self.assertIn(name, out)
+
+    def test_plain_http_to_a_remote_host_is_refused(self):
+        self.make_file({"A": "1"})
+        code, out = self.run_tool("check", url="http://infisical.example.test")
+        self.assertEqual(code, 2, out)
+        self.assertIn("https", out)
+
+    def test_missing_credentials_or_file(self):
+        self.make_file({"A": "1"})
+        self.assertEqual(self.run_tool("check", file=self.file.with_name("none.env"))[0], 2)
+        with mock.patch.dict(os.environ, {"INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET": ""}):
+            code, out = self.run_tool("check")
+        self.assertEqual(code, 2, out)
+        self.assertIn("INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
