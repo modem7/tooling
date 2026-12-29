@@ -8,6 +8,7 @@ Infisical holds the main copy of a project's secrets. A SOPS file in the project
 
 - Copy added and changed secrets from one Infisical project environment into one SOPS dotenv file.
 - A check mode that says whether they differ and writes nothing.
+- Being out of lockstep is an error that the user sees, never only a log line.
 - Run unattended.
 
 ## Non-goals
@@ -28,11 +29,12 @@ Any of these is a failure, even if the copy works:
 ## Behaviour
 
 - Output is variable names and counts only, never values.
-- Names found only in the SOPS file are reported and kept.
+- Out of lockstep means any of: a name only Infisical has, a name only the SOPS file has, or a value that differs. Each is listed by name and ends in a non-zero exit.
+- Names found only in the SOPS file are kept, and stay an error until the user adds them to Infisical or removes them from the file. A refresh that leaves one behind also fails.
 - A change made only in the SOPS file, to a name Infisical also has, is overwritten by Infisical's value.
 - Unchanged values keep their ciphertext, so the diff shows which secrets changed.
 - If the login or the read fails, the file is left alone and the tool exits with a failure.
-- The check mode exits differently for "same", "different" and "could not tell".
+- Exit codes differ for "same", "different" and "could not tell". "Could not tell" is an error too.
 
 ## Constraints
 
@@ -55,7 +57,7 @@ One way was picked: it matches which store is the main one.
 
 Each needs its own change, after a release of the tool:
 
-- Run it before the existing SOPS file sync, at session start and end.
+- Run it before the existing SOPS file sync, at session start and end, and show its failure in the session. The error can only appear when something runs the tool.
 - Update the project's Infisical doc and the secrets runbook, which describe the copy by hand.
 
 ## Left to the builder
