@@ -10,8 +10,10 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -123,6 +125,34 @@ def compare(remote, local):
     )
 
 
+def apply(path, remote, diff, local, original):
+    """Set the added and changed values on an encrypted copy, then swap it in.
+
+    `local` and `original` are what the file held when it was compared.
+    """
+    path = Path(path).resolve()
+    names = diff.added + diff.changed
+    handle, temp = tempfile.mkstemp(dir=path.parent, prefix=".secrets-refresh-", suffix=".sops.env")
+    os.close(handle)
+    temp = Path(temp)
+    try:
+        temp.write_bytes(original)
+        shutil.copymode(path, temp)
+        for name in names:
+            sops(
+                ["set", *DOTENV, "--output-type", "dotenv", "--value-stdin", str(temp),
+                 json.dumps([name])],
+                json.dumps(remote[name]).encode(),
+            )
+        if read_file(temp) != {**local, **{name: remote[name] for name in names}}:
+            raise CannotTell("the new file did not read back as expected, so nothing was changed")
+        if path.read_bytes() != original:
+            raise CannotTell("the file changed while this ran, so nothing was changed: run again")
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def report(found):
     for label, names in found:
         for name in names:
@@ -144,16 +174,19 @@ def run(args):
     for name, value in zip(CREDENTIALS, credentials):
         if not value:
             raise CannotTell(f"{name} is not set")
+    original = args.file.read_bytes() if args.file.is_file() else b""
     local = read_file(args.file)
     remote = fetch(args.url, args.project_id, args.env, args.path, *credentials)
     diff = compare(remote, local)
-    found = [
-        ("missing from file", diff.added),
-        ("differs", diff.changed),
-        ("only in file", diff.only_local),
-    ]
-    report(found)
-    return verdict(found)
+    only = ("only in file", diff.only_local)
+    if args.mode == "check":
+        found = [("missing from file", diff.added), ("differs", diff.changed), only]
+        report(found)
+        return verdict(found)
+    if diff.added or diff.changed:
+        apply(args.file, remote, diff, local, original)
+    report([("added", diff.added), ("updated", diff.changed), only])
+    return verdict([only])
 
 
 def main(argv=None):

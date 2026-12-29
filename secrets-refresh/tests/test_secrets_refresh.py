@@ -249,5 +249,103 @@ class CheckTests(Base):
         self.assertIn("INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET", out)
 
 
+AWKWARD = {"NL": "line1\nline2", "LITERAL": "back\\nslash", "PUNCT": ' sp "q" $x #h ',
+           "UNI": "caf\u00e9", "EMPTY": ""}
+
+
+class ApplyTests(Base):
+    def apply(self, remote, local):
+        self.make_file(local)
+        self.fake.secrets = remote
+        return self.run_tool("apply")
+
+    def line(self, name):
+        return next(x for x in self.file.read_bytes().split(b"\n") if x.startswith(name + b"="))
+
+    def test_apply_adds_and_updates_then_is_in_lockstep(self):
+        code, out = self.apply(remote={"NEW": "v-new", "CHANGED": "v-remote"},
+                               local={"CHANGED": "v-local"})
+        self.assertEqual(code, 0, out)
+        self.assertIn("added: NEW", out)
+        self.assertIn("updated: CHANGED", out)
+        self.assertNotIn("v-new", out)
+        self.assertNotIn("v-remote", out)
+        self.assertEqual(self.run_tool("check")[0], 0)
+
+    def test_awkward_values_round_trip(self):
+        code, out = self.apply(remote=AWKWARD, local={"NL": "old"})
+        self.assertEqual(code, 0, out)
+        self.assertEqual(secrets_refresh.read_file(self.file), AWKWARD)
+        self.assertEqual(self.run_tool("check")[0], 0)
+
+    def test_unchanged_values_keep_their_ciphertext(self):
+        self.make_file({"SAME": "s", "CHANGED": "old"})
+        before = self.line(b"SAME")
+        self.fake.secrets = {"SAME": "s", "CHANGED": "new"}
+        self.assertEqual(self.run_tool("apply")[0], 0)
+        self.assertEqual(self.line(b"SAME"), before)
+
+    def test_nothing_changed_is_not_written(self):
+        self.make_file({"A": "1"})
+        before = self.file.read_bytes(), self.file.stat().st_mtime_ns
+        self.fake.secrets = {"A": "1"}
+        self.assertEqual(self.run_tool("apply")[0], 0)
+        self.assertEqual((self.file.read_bytes(), self.file.stat().st_mtime_ns), before)
+
+    def test_only_in_file_is_kept_and_still_fails(self):
+        code, out = self.apply(remote={"NEW": "n"}, local={"EXTRA": "e"})
+        self.assertEqual(code, 1, out)
+        self.assertIn("only in file: EXTRA", out)
+        self.assertEqual(secrets_refresh.read_file(self.file), {"EXTRA": "e", "NEW": "n"})
+
+    def test_failed_set_leaves_the_file(self):
+        self.make_file({"A": "old", "B": "old"})
+        before = self.file.read_bytes()
+        self.fake.secrets = {"A": "new", "B": "new"}
+        real, calls = secrets_refresh.sops, []
+
+        def second_set_fails(args, data=b""):
+            calls.append(args[0])
+            if calls.count("set") == 2:
+                raise secrets_refresh.CannotTell("sops set failed with exit code 1")
+            return real(args, data)
+
+        with mock.patch.object(secrets_refresh, "sops", second_set_fails):
+            code, out = self.run_tool("apply")
+        self.assertEqual(code, 2, out)
+        self.assertEqual(self.file.read_bytes(), before)
+        self.assertEqual(os.listdir(self.work.name), [self.file.name])
+
+    def test_edit_during_apply_survives(self):
+        self.make_file({"A": "old"})
+        self.fake.secrets = {"A": "new"}
+        real = secrets_refresh.sops
+
+        def edited_meanwhile(args, data=b""):
+            if args[0] == "set":
+                self.file.write_bytes(b"someone else's edit\n")
+            return real(args, data)
+
+        with mock.patch.object(secrets_refresh, "sops", edited_meanwhile):
+            code, out = self.run_tool("apply")
+        self.assertEqual(code, 2, out)
+        self.assertEqual(self.file.read_bytes(), b"someone else's edit\n")
+        self.assertEqual(os.listdir(self.work.name), [self.file.name])
+
+    def test_edit_while_infisical_is_read_survives(self):
+        self.make_file({"A": "old"})
+        self.fake.secrets = {"A": "new"}
+        real = secrets_refresh.fetch
+
+        def edited_meanwhile(*args):
+            self.file.write_bytes(b"someone else's edit\n")
+            return real(*args)
+
+        with mock.patch.object(secrets_refresh, "fetch", edited_meanwhile):
+            code, out = self.run_tool("apply")
+        self.assertEqual(code, 2, out)
+        self.assertEqual(self.file.read_bytes(), b"someone else's edit\n")
+
+
 if __name__ == "__main__":
     unittest.main()
