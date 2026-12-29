@@ -83,7 +83,7 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 - A secret value is never printed, logged, put on a command line or written to disk unencrypted. Do not repeat an HTTP body, `sops` output or exception text in an error.
 - Never remove a name that only the SOPS file has, and never write a file with no changed value.
 - Exit codes are a contract: 0 in lockstep, 1 out of lockstep, 2 could not tell.
-- Tests use a fake Infisical on localhost, a throwaway age key and invented values. Agents never run it against a real project or SOPS file; that is the user's to do.
+- Tests use a fake Infisical on localhost, a throwaway age key and invented values. While working on this tool, never run it against a real project or SOPS file: use the tests.
 - Test: `python3 -m unittest discover -s secrets-refresh/tests` (needs `sops` and `age-keygen`), and `docker build -t tooling-secrets-refresh:dev secrets-refresh && secrets-refresh/smoke-test.sh tooling-secrets-refresh:dev`.
 
 ## Repo
