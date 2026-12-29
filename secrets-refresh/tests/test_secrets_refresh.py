@@ -346,6 +346,25 @@ class ApplyTests(Base):
         self.assertEqual(code, 2, out)
         self.assertEqual(self.file.read_bytes(), b"someone else's edit\n")
 
+    def test_a_value_sops_would_leave_in_clear_is_never_written(self):
+        self.make_file({"A": "1"})
+        before = self.file.read_bytes()
+        self.fake.secrets = {"A": "1", "TOKEN_unencrypted": "v-must-stay-secret"}
+        real, seen = secrets_refresh.sops, []
+
+        def watched(args, data=b""):
+            result = real(args, data)
+            seen.extend(f.read_bytes() for f in Path(self.work.name).iterdir())
+            return result
+
+        with mock.patch.object(secrets_refresh, "sops", watched):
+            code, out = self.run_tool("apply")
+        self.assertEqual(code, 2, out)
+        self.assertIn("TOKEN_unencrypted", out)
+        self.assertNotIn("v-must-stay-secret", out)
+        self.assertEqual(self.file.read_bytes(), before)
+        self.assertFalse([d for d in seen if b"v-must-stay-secret" in d])
+
 
 if __name__ == "__main__":
     unittest.main()

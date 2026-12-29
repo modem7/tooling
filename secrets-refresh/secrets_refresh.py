@@ -125,6 +125,28 @@ def compare(remote, local):
     )
 
 
+def set_value(file, name, value):
+    sops(
+        ["set", *DOTENV, "--output-type", "dotenv", "--value-stdin", str(file), json.dumps([name])],
+        json.dumps(value).encode(),
+    )
+
+
+def require_encrypted(file, names):
+    """Refuse a name that the file's SOPS rules leave in clear, such as *_unencrypted.
+
+    Called on placeholders, so that no real value is written before this has passed.
+    """
+    lines = file.read_bytes().split(b"\n")
+    values = dict(line.split(b"=", 1) for line in lines if b"=" in line)
+    clear = [name for name in names if not values[name.encode()].startswith(b"ENC[")]
+    if clear:
+        raise CannotTell(
+            f"SOPS would not encrypt {', '.join(clear)}, so nothing was changed: "
+            "rename it, or change the file's SOPS rules"
+        )
+
+
 def apply(path, remote, diff, local, original):
     """Set the added and changed values on an encrypted copy, then swap it in.
 
@@ -139,11 +161,10 @@ def apply(path, remote, diff, local, original):
         temp.write_bytes(original)
         shutil.copymode(path, temp)
         for name in names:
-            sops(
-                ["set", *DOTENV, "--output-type", "dotenv", "--value-stdin", str(temp),
-                 json.dumps([name])],
-                json.dumps(remote[name]).encode(),
-            )
+            set_value(temp, name, "placeholder")
+        require_encrypted(temp, names)
+        for name in names:
+            set_value(temp, name, remote[name])
         if read_file(temp) != {**local, **{name: remote[name] for name in names}}:
             raise CannotTell("the new file did not read back as expected, so nothing was changed")
         if path.read_bytes() != original:
