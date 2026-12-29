@@ -226,6 +226,30 @@ class CheckTests(Base):
         self.assertEqual(code, 2, out)
         self.assertEqual(other.seen, [])
 
+    def test_unresolved_reference_cannot_tell(self):
+        self.make_file({"A": "good"})
+        before = self.file.read_bytes()
+        for value in ("${MISSING}", "x-${prod.folder.KEY}-y"):
+            self.fake.secrets = {"A": value}
+            code, out = self.run_tool("apply")
+            self.assertEqual(code, 2, out)
+            self.assertIn("unresolved reference in A", out)
+            self.assertEqual(self.file.read_bytes(), before)
+
+    def test_other_dollar_braces_are_ordinary_values(self):
+        code, out = self.check(remote={"A": "${X:-y} ${"}, local={"A": "${X:-y} ${"})
+        self.assertEqual(code, 0, out)
+
+    def test_unreachable_infisical_cannot_tell(self):
+        closed = Fake()
+        url = closed.url
+        closed.shutdown()
+        closed.server_close()
+        self.make_file({"A": "1"})
+        code, out = self.run_tool("check", url=url)
+        self.assertEqual(code, 2, out)
+        self.assertIn("cannot be reached", out)
+
     def test_bad_name_cannot_tell(self):
         self.make_file({"A": "1"})
         for name in ("a-b", "sops_x"):

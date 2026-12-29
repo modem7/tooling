@@ -23,6 +23,8 @@ from typing import NamedTuple
 CREDENTIALS = ("INFISICAL_UNIVERSAL_AUTH_CLIENT_ID", "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET")
 DOTENV = ["--input-type", "dotenv"]
 NAME = re.compile(r"(?!sops_)[A-Za-z_][A-Za-z0-9_]*")
+# Infisical can answer 200 with a reference it could not resolve still in the value.
+REFERENCE = re.compile(r"\$\{[A-Za-z0-9_.-]+\}")
 LOCAL_HOSTS = ("127.0.0.1", "::1", "localhost")
 
 
@@ -92,6 +94,9 @@ def fetch(url, project_id, env, path, client_id, client_secret):
         if not NAME.fullmatch(name):
             raise CannotTell(f"a SOPS dotenv file cannot hold the name {name!r}")
         secrets[name] = secret["secretValue"]
+    for name, value in secrets.items():
+        if REFERENCE.search(value):
+            raise CannotTell(f"unresolved reference in {name}: fix it in Infisical")
     if not secrets:
         raise CannotTell("Infisical listed no secrets: check the project, environment and path")
     return secrets

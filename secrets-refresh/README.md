@@ -21,17 +21,19 @@ Treat both 1 and 2 as errors. The tool only reports when something runs it.
 - A value changed only in the file is **overwritten** by Infisical's on the next `apply`. Change secrets in Infisical.
 - Unchanged values keep their ciphertext, so a diff shows which secrets changed.
 - A name that the file's SOPS rules would leave in clear (by default, one ending `_unencrypted`) is refused, and nothing is written.
+- A value that still holds `${NAME}` is taken as a reference Infisical could not resolve: exit 2, nothing written. A secret that really contains that text cannot be used with this tool.
 - It does not commit or push.
 
 ## What it needs
 
 - A machine identity (Universal Auth) with read access to the project, in `INFISICAL_UNIVERSAL_AUTH_CLIENT_ID` and `INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET`. Keep them in their own SOPS file.
+- That identity must be able to list and read the folder and every folder it imports from. Infisical leaves out what it cannot see, without saying so, which can look like "in lockstep" or "only in file". Check this before removing an "only in file" name.
 - The age private key, where `sops` normally finds it (`SOPS_AGE_KEY_FILE`).
 - An `https` address for Infisical. Redirects and proxy variables are ignored.
 
 ## Run it as a script
 
-Needs Python 3.12 or later and `sops` 3.10 or later.
+Needs Python 3.12 or later and `sops` 3.11 or later.
 
 ```sh
 sops exec-env identity.sops.env \
