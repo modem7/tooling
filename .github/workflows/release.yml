@@ -2,6 +2,7 @@ name: release
 
 # Tag a tool as <tool>-v<version>, for example md2pdf-v0.1.1. That builds the
 # <tool>/ folder and publishes ghcr.io/modem7/tooling-<tool>:<version> and :latest.
+# linux-worker is published for amd64 and arm64, after its smoke test passes on both.
 on:
   push:
     tags: ["*-v[0-9]*"]
@@ -11,10 +12,37 @@ permissions:
   packages: write
 
 jobs:
+  test-linux-worker:
+    if: startsWith(github.ref_name, 'linux-worker-v')
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: linux-worker
+          load: true
+          tags: tooling-linux-worker:ci
+
+      - name: Smoke test
+        run: ./linux-worker/smoke-test.sh tooling-linux-worker:ci
+
   publish:
+    needs: test-linux-worker
+    # The test job is skipped for every other tool.
+    if: ${{ !cancelled() && (needs.test-linux-worker.result == 'success' || needs.test-linux-worker.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: startsWith(github.ref_name, 'linux-worker-v')
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -39,10 +67,14 @@ jobs:
           image="ghcr.io/modem7/tooling-$tool"
           echo "tool=$tool" >> "$GITHUB_OUTPUT"
           echo "list=$image:$version,$image:latest" >> "$GITHUB_OUTPUT"
+          platforms=linux/amd64
+          [ "$tool" = linux-worker ] && platforms=linux/amd64,linux/arm64
+          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
 
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ steps.tags.outputs.tool }}
+          platforms: ${{ steps.tags.outputs.platforms }}
           push: true
           tags: ${{ steps.tags.outputs.list }}
