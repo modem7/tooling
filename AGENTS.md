@@ -65,6 +65,7 @@ Collection of small, self-contained tools and Docker images. Each tool lives in 
 ## linux-worker (`linux-worker/`)
 
 - Plain Ubuntu image with apt packages (including recon and detection tools) plus the `uv` and `nuclei` binaries copied from their official images and a pinned `nuclei-templates` release, no script. It is the default job image for the claude-worker in `modem7/claude-config` (`linux-run`); the tool list in its README is a promise to that skill, so change the README and tell that repo when you add or remove a tool.
+- It is published for amd64 and arm64: `ci.yml` and `release.yml` build and smoke test it on a native runner of each, so anything added must exist for both.
 - It runs as root on purpose (rootless Docker maps it to the worker user, and the job directory is not writable by another uid). Do not add a `USER`. Never add `openssh-client`, a Docker client or any credential.
 - Jobs run with no capabilities, so `apt-get` cannot work at job time (`dpkg` fails on packages that `chown`). A package a job needs goes into the image; do not suggest loosening the worker's flags.
 - The smoke test runs the image with `--cap-drop ALL --security-opt no-new-privileges` and must keep doing so.

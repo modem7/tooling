@@ -2,7 +2,7 @@
 
 A general-purpose Linux build and test image for the stateless claude-worker (the `linux-run` skill in `modem7/claude-config`). The worker runs each job in a throwaway container of this image, so the common tools are already there and nothing is installed per job.
 
-Image: `ghcr.io/modem7/tooling-linux-worker`
+Image: `ghcr.io/modem7/tooling-linux-worker`, for `linux/amd64` and `linux/arm64` under the same tag, from the first release after 0.3.0.
 
 ## Contents
 
