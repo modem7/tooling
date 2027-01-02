@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 ARG UBUNTU_VERSION=26.04
-ARG NUCLEI_VERSION=v3.11.1
+ARG NUCLEI_VERSION=v3.12.0
 FROM projectdiscovery/nuclei:${NUCLEI_VERSION} AS nuclei
 
 FROM ubuntu:${UBUNTU_VERSION}
